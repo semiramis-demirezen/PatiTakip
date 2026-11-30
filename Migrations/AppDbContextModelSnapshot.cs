@@ -151,6 +151,31 @@ namespace PatiTakip.Migrations
                     b.ToTable("Veterinarians");
                 });
 
+            modelBuilder.Entity("PatiTakip.Models.VeterinarianWorkingHour", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<TimeOnly>("EndTime")
+                        .HasColumnType("TEXT");
+
+                    b.Property<TimeOnly>("StartTime")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("VeterinarianId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("WeekDay")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("VeterinarianId");
+
+                    b.ToTable("VeterinarianWorkingHours");
+                });
+
             modelBuilder.Entity("PatiTakip.Models.Appointment", b =>
                 {
                     b.HasOne("PatiTakip.Models.Pet", "Pet")
@@ -187,6 +212,17 @@ namespace PatiTakip.Migrations
                         .IsRequired();
 
                     b.Navigation("Pet");
+                });
+
+            modelBuilder.Entity("PatiTakip.Models.VeterinarianWorkingHour", b =>
+                {
+                    b.HasOne("PatiTakip.Models.Veterinarian", "Veterinarian")
+                        .WithMany()
+                        .HasForeignKey("VeterinarianId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Veterinarian");
                 });
 #pragma warning restore 612, 618
         }
