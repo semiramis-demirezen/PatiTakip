@@ -428,4 +428,70 @@ public class AppointmentsController : Controller
     }
 
 
+    // randevunun onay veya ret durumunu guncelliyoruz
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public IActionResult ChangeStatus(int id, string status)
+    {
+        // sadece izin verilen durumlari kabul ediyoruz
+        if (status != "Onaylandı" && status != "Reddedildi")
+        {
+            return BadRequest();
+        }
+
+        // randevuyu hizmet bilgisiyle birlikte getiriyoruz
+        Appointment? appointment = _context.Appointments
+            .Include(a => a.Service)
+            .FirstOrDefault(a => a.Id == id);
+
+        // randevu yoksa hata donduruyoruz
+        if (appointment == null)
+        {
+            return NotFound();
+        }
+
+        // onaylama sirasinda saat cakismasini kontrol ediyoruz
+        if (status == "Onaylandı")
+        {
+            DateTime newStart = appointment.AppointmentDate;
+
+            DateTime newEnd = newStart.AddMinutes(
+                appointment.Service.DurationMinutes
+            );
+
+            // ayni veterinerin diger aktif randevularini getiriyoruz
+            var otherAppointments = _context.Appointments
+                .Include(a => a.Service)
+                .Where(a => a.Id != id &&
+                            a.VeterinarianId == appointment.VeterinarianId &&
+                            a.Status != "Reddedildi")
+                .ToList();
+
+            // randevu saatlerinin cakisup cakismadigini kontrol ediyoruz
+            bool hasConflict = otherAppointments.Any(a =>
+                newStart < a.AppointmentDate.AddMinutes(a.Service.DurationMinutes)
+                && newEnd > a.AppointmentDate
+            );
+
+            if (hasConflict)
+            {
+                TempData["Message"] =
+                    "Randevu onaylanamadı. Veterinerin bu saatte başka bir randevusu var.";
+
+                return RedirectToAction(nameof(Index));
+            }
+        }
+
+        // randevunun yeni durumunu kaydediyoruz
+        appointment.Status = status;
+
+        _context.SaveChanges();
+
+        TempData["Message"] = status == "Onaylandı"
+            ? "Randevu başarıyla onaylandı."
+            : "Randevu reddedildi.";
+
+        return RedirectToAction(nameof(Index));
+    }
+
 }

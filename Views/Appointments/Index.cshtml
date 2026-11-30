@@ -86,6 +86,28 @@
                         @* randevu duzenleme sayfasina yonlendiriyoruz *@
                         <td>
                             <a asp-controller="Appointments" asp-action="Edit"  asp-route-id="@appointment.Id" class="btn btn-warning btn-sm"> Düzenle </a>
+                            @* onaylanmamis randevular icin onay butonu gosteriyoruz *@
+                            @if (appointment.Status != "Onaylandı")
+                            {
+                                <form asp-controller="Appointments"
+                                    asp-action="ChangeStatus"
+                                    asp-route-id="@appointment.Id"
+                                    method="post"
+                                    class="d-inline">
+                                    <input type="hidden"
+                                        name="status"
+                                        value="Onaylandı" />
+                                    <button type="submit" class="btn btn-success btn-sm"> Onayla</button>
+                                </form>
+                            }
+                            @* reddedilmis randevular icin ret butonu gosteriyoruz *@
+                            @if(appointment.Status != "Reddedildi")
+                            {
+                                <form asp-controller="Appointments" asp-action="ChangeStatus" asp-route-id="@appointment.Id" method="post" class="d-inline">
+                                    <input type="hidden" name="status" value=Reddedildi/>
+                                    <button type="submit" class="btn btn-danger btn-sm">Reddet</button>
+                                </form>
+                            }
                             <a asp-controller="Appointments" asp-action="Delete" asp-route-id="@appointment.Id" class="btn btn-danger btn-sm"> Sil </a>
                         </td>
                     </tr>
