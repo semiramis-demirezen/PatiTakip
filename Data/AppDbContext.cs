@@ -22,6 +22,10 @@ public class AppDbContext : DbContext
     // randevu kayitlarini veritabaninda tutuyoruz
     public DbSet<Appointment> Appointments { get; set; }
 
+    // veteriner calisma saatlerini veritabaninda tutuyoruz
+    public DbSet<VeterinarianWorkingHour> VeterinarianWorkingHours { get; set; }
+
+
 
 
     // veritabani iliskilerini tanimliyoruz
@@ -55,5 +59,14 @@ public class AppDbContext : DbContext
             .WithMany()
             .HasForeignKey(a => a.ServiceId)
             .OnDelete(DeleteBehavior.Restrict);
+
+        
+        // calisma saatini ilgili veterinerle eslestiriyoruz
+        modelBuilder.Entity<VeterinarianWorkingHour>()
+            .HasOne(w => w.Veterinarian)
+            .WithMany()
+            .HasForeignKey(w => w.VeterinarianId)
+            .OnDelete(DeleteBehavior.Restrict);
+
     }
 }
