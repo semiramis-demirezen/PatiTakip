@@ -1,0 +1,82 @@
+@model PatiTakip.Models.Appointment
+
+@{
+    ViewData["Title"] = "Randevu Sil";
+}
+
+<h2>Randevu Sil</h2>
+
+<div class="alert alert-warning">
+    Bu randevuyu silmek istediğinize emin misiniz?
+    Bu işlem geri alınamaz.
+</div>
+
+@* silinecek randevunun bilgilerini gosteriyoruz *@
+<div class="card mb-3">
+    <div class="card-body">
+
+        <h5 class="card-title">Randevu Bilgileri</h5>
+
+        @* randevuyu olusturan kisiyi gosteriyoruz *@
+        <p class="card-text">
+            <strong>Oluşturan Kişi:</strong>
+            @(string.IsNullOrWhiteSpace(Model.CreatedByName)
+                ? "Belirtilmemiş"
+                : Model.CreatedByName)
+        </p>
+
+        @* randevuya ait hayvan bilgilerini gosteriyoruz *@
+        <p class="card-text">
+            <strong>Evcil Hayvan:</strong>
+            @Model.Pet.Name
+        </p>
+
+        @* veterinerin adini gosteriyoruz *@
+        <p class="card-text">
+            <strong>Veteriner Hekim:</strong>
+            @Model.Veterinarian.FullName
+        </p>
+
+        @* secilen hizmeti gosteriyoruz *@
+        <p class="card-text">
+            <strong>Hizmet:</strong>
+            @Model.Service.Name
+        </p>
+
+        @* randevunun baslangic zamanini gosteriyoruz *@
+        <p class="card-text">
+            <strong>Başlangıç:</strong>
+            @(Model.AppointmentDate.ToString("dd.MM.yyyy HH:mm"))
+        </p>
+
+        @* hizmet suresine gore bitis zamanini hesapliyoruz *@
+        <p class="card-text">
+            <strong>Bitiş:</strong>
+            @(Model.AppointmentDate
+                .AddMinutes(Model.Service.DurationMinutes)
+                .ToString("dd.MM.yyyy HH:mm"))
+        </p>
+
+        @* randevunun mevcut durumunu gosteriyoruz *@
+        <p class="card-text">
+            <strong>Durum:</strong>
+            @Model.Status
+        </p>
+
+    </div>
+</div>
+
+@* silme islemini post istegiyle gonderiyoruz *@
+<form asp-controller="Appointments"
+      asp-action="DeleteConfirmed"
+      asp-route-id="@Model.Id"
+      method="post">
+
+    <button type="submit" class="btn btn-danger">
+        Evet, Sil
+    </button>
+
+    <a asp-action="Index" class="btn btn-secondary">
+        İptal
+    </a>
+</form>

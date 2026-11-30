@@ -85,12 +85,8 @@
 
                         @* randevu duzenleme sayfasina yonlendiriyoruz *@
                         <td>
-                            <a asp-controller="Appointments"
-                               asp-action="Edit"
-                               asp-route-id="@appointment.Id"
-                               class="btn btn-warning btn-sm">
-                                Düzenle
-                            </a>
+                            <a asp-controller="Appointments" asp-action="Edit"  asp-route-id="@appointment.Id" class="btn btn-warning btn-sm"> Düzenle </a>
+                            <a asp-controller="Appointments" asp-action="Delete" asp-route-id="@appointment.Id" class="btn btn-danger btn-sm"> Sil </a>
                         </td>
                     </tr>
                 }

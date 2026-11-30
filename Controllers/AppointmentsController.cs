@@ -379,4 +379,53 @@ public class AppointmentsController : Controller
         return RedirectToAction(nameof(Index));
     }
 
+    // silinecek randevunun bilgilerini getiriyoruz
+    [HttpGet]
+    public IActionResult Delete(int id)
+    {
+        // randevuyu iliskili bilgileriyle birlikte aliyoruz
+        Appointment? appointment = _context.Appointments
+            .Include(a => a.Pet)
+            .Include(a => a.Veterinarian)
+            .Include(a => a.Service)
+            .FirstOrDefault(a => a.Id == id);
+
+        // randevu bulunamazsa hata donduruyoruz
+        if (appointment == null)
+        {
+            return NotFound();
+        }
+
+        // randevuyu silme onay sayfasina gonderiyoruz
+        return View(appointment);
+    }
+
+    // onaylanan randevuyu veritabanindan siliyoruz
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public IActionResult DeleteConfirmed(int id)
+    {
+        // silinecek randevuyu veritabaninda ariyoruz
+        Appointment? appointment = _context.Appointments.Find(id);
+
+        // randevu bulunamazsa hata donduruyoruz
+        if (appointment == null)
+        {
+            return NotFound();
+        }
+
+        // randevuyu silinmek uzere isaretliyoruz
+        _context.Appointments.Remove(appointment);
+
+        // silme islemini veritabanina kaydediyoruz
+        _context.SaveChanges();
+
+        // kullaniciya basari mesaji gosteriyoruz
+        TempData["Message"] = "Randevu başarıyla silindi.";
+
+        // randevu listesine geri donuyoruz
+        return RedirectToAction(nameof(Index));
+    }
+
+
 }
