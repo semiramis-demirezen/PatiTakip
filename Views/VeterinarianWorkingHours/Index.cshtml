@@ -1,0 +1,99 @@
+
+@model List<PatiTakip.Models.VeterinarianWorkingHour>
+
+@{
+    ViewData["Title"] = "Veteriner Çalışma Saatleri";
+
+    // haftanin gunlerini turkce olarak tutuyoruz
+    string[] days =
+    {
+        "Pazartesi",
+        "Salı",
+        "Çarşamba",
+        "Perşembe",
+        "Cuma",
+        "Cumartesi",
+        "Pazar"
+    };
+}
+
+<h2>Veteriner Çalışma Saatleri</h2>
+
+<p>
+    Veteriner hekimlerin haftalık çalışma programları
+    aşağıda listelenmektedir.
+</p>
+
+@* yeni calisma saati ekleme sayfasina yonlendiriyoruz *@
+<a asp-controller="VeterinarianWorkingHours"
+   asp-action="Create"
+   class="btn btn-primary mb-3">
+    Yeni Çalışma Saati Ekle
+</a>
+
+@* islem mesajlarini gosteriyoruz *@
+@if (TempData["Message"] != null)
+{
+    <div class="alert alert-info">
+        @TempData["Message"]
+    </div>
+}
+
+@* calisma saatlerini tablo halinde gosteriyoruz *@
+<div class="table-responsive">
+    <table class="table table-striped align-middle">
+        <thead>
+            <tr>
+                <th>Veteriner Hekim</th>
+                <th>Gün</th>
+                <th>Başlangıç</th>
+                <th>Bitiş</th>
+            </tr>
+        </thead>
+
+        <tbody>
+            @* henuz kayit yoksa mesaj gosteriyoruz *@
+            @if (Model.Count == 0)
+            {
+                <tr>
+                    <td colspan="4" class="text-center">
+                        Henüz çalışma saati eklenmemiş.
+                    </td>
+                </tr>
+            }
+            else
+            {
+                @* calisma saatlerini listeliyoruz *@
+                @foreach (var workingHour in Model)
+                {
+                    <tr>
+                        <td>
+                            @workingHour.Veterinarian.FullName
+                        </td>
+
+                        @* gun numarasini gun adina ceviriyoruz *@
+                        <td>
+                            @if (workingHour.WeekDay >= 1 &&
+                                 workingHour.WeekDay <= 7)
+                            {
+                                @days[workingHour.WeekDay - 1]
+                            }
+                            else
+                            {
+                                <span>Geçersiz gün</span>
+                            }
+                        </td>
+
+                        <td>
+                            @workingHour.StartTime.ToString("HH:mm")
+                        </td>
+
+                        <td>
+                            @workingHour.EndTime.ToString("HH:mm")
+                        </td>
+                    </tr>
+                }
+            }
+        </tbody>
+    </table>
+</div>

@@ -1,0 +1,103 @@
+
+@model PatiTakip.ViewModels.VeterinarianWorkingHourCreateViewModel
+
+@{
+    ViewData["Title"] = "Çalışma Saati Ekle";
+}
+
+<h2>Yeni Çalışma Saati Ekle</h2>
+
+<p>
+    Veteriner hekimin çalışma gününü ve saatlerini belirleyiniz.
+</p>
+
+@* yeni calisma saati ekleme formunu olusturuyoruz *@
+<form asp-controller="VeterinarianWorkingHours"
+      asp-action="Create"
+      method="post">
+
+    <div asp-validation-summary="ModelOnly"
+         class="text-danger"></div>
+
+    @* calisma saatinin ait oldugu veterineri seciyoruz *@
+    <div class="mb-3">
+        <label asp-for="VeterinarianId" class="form-label">
+            Veteriner Hekim
+        </label>
+
+        <select asp-for="VeterinarianId"
+                asp-items="ViewBag.Veterinarians"
+                class="form-select">
+            <option value="">Veteriner hekim seçiniz</option>
+        </select>
+
+        <span asp-validation-for="VeterinarianId"
+              class="text-danger"></span>
+    </div>
+
+    @* haftanin gununu seciyoruz *@
+    <div class="mb-3">
+        <label asp-for="WeekDay" class="form-label">
+            Çalışma Günü
+        </label>
+
+        <select asp-for="WeekDay" class="form-select">
+            <option value="">Gün seçiniz</option>
+            <option value="1">Pazartesi</option>
+            <option value="2">Salı</option>
+            <option value="3">Çarşamba</option>
+            <option value="4">Perşembe</option>
+            <option value="5">Cuma</option>
+            <option value="6">Cumartesi</option>
+            <option value="7">Pazar</option>
+        </select>
+
+        <span asp-validation-for="WeekDay"
+              class="text-danger"></span>
+    </div>
+
+    @* mesai baslangic saatini aliyoruz *@
+    <div class="mb-3">
+        <label asp-for="StartTime" class="form-label">
+            Başlangıç Saati
+        </label>
+
+        <input asp-for="StartTime"
+               type="time"
+               step="60"
+               class="form-control" />
+
+        <span asp-validation-for="StartTime"
+              class="text-danger"></span>
+    </div>
+
+    @* mesai bitis saatini aliyoruz *@
+    <div class="mb-3">
+        <label asp-for="EndTime" class="form-label">
+            Bitiş Saati
+        </label>
+
+        <input asp-for="EndTime"
+               type="time"
+               step="60"
+               class="form-control" />
+
+        <span asp-validation-for="EndTime"
+              class="text-danger"></span>
+    </div>
+
+    @* kaydetme ve iptal butonlarini gosteriyoruz *@
+    <button type="submit" class="btn btn-success">
+        Kaydet
+    </button>
+
+    <a asp-controller="VeterinarianWorkingHours"
+       asp-action="Index"
+       class="btn btn-secondary">
+        İptal
+    </a>
+</form>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}
