@@ -1,15 +1,15 @@
+
 using PatiTakip.ViewModels;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.AspNetCore.Mvc.Rendering;
 using PatiTakip.Models;
 using PatiTakip.Data;
-using Microsoft.AspNetCore.Mvc.Rendering;
 
 namespace PatiTakip.Controllers;
 
 public class AppointmentsController : Controller
 {
-
     // veritabani islemleri icin context kullaniyoruz
     private readonly AppDbContext _context;
 
@@ -18,8 +18,6 @@ public class AppointmentsController : Controller
     {
         _context = context;
     }
-
-    
 
     // randevulari iliskili bilgilerle listeliyoruz
     public IActionResult Index()
@@ -32,36 +30,31 @@ public class AppointmentsController : Controller
             .OrderBy(a => a.AppointmentDate)
             .ToList();
 
-        // randevu listesini sayfaya gonderiyoruz
         return View(appointments);
     }
-
-
-
 
     // randevu olusturma formunu gosteriyoruz
     [HttpGet]
     public IActionResult Create()
     {
-        // hayvan veteriner ve hizmet listelerini hazirliyoruz
         LoadFormOptions();
+
         return View();
     }
 
-    
     // formdan gelen randevu bilgilerini aliyoruz
     [HttpPost]
     [ValidateAntiForgeryToken]
     public IActionResult Create(AppointmentCreateViewModel model)
     {
-        // hata durumunda listelerin yeniden gosterilmesini sagliyoruz
+        // hata durumunda secim listelerinin gorunmesini sagliyoruz
         LoadFormOptions();
+
         // form bilgilerinin dogrulugunu kontrol ediyoruz
         if (!ModelState.IsValid)
         {
             return View(model);
         }
-
 
         // turkiye saatine gore su anki zamani aliyoruz
         TimeZoneInfo turkeyTimeZone =
@@ -83,7 +76,6 @@ public class AppointmentsController : Controller
             return View(model);
         }
 
-
         // secilen hayvanin kayitli olup olmadigini kontrol ediyoruz
         bool petExists = _context.Pets
             .Any(p => p.Id == model.PetId.Value);
@@ -92,7 +84,7 @@ public class AppointmentsController : Controller
         {
             ModelState.AddModelError(
                 "PetId",
-                "Girilen numaraya ait evcil hayvan bulunamadı."
+                "Seçilen evcil hayvan bulunamadı."
             );
 
             return View(model);
@@ -106,28 +98,15 @@ public class AppointmentsController : Controller
         {
             ModelState.AddModelError(
                 "VeterinarianId",
-                "Girilen numaraya ait veteriner hekim bulunamadı."
+                "Seçilen veteriner hekim bulunamadı."
             );
 
             return View(model);
         }
 
-        // secilen hizmetin kayitli olup olmadigini kontrol ediyoruz
-        bool serviceExists = _context.Services
-            .Any(s => s.Id == model.ServiceId.Value);
-
-        if (!serviceExists)
-        {
-            ModelState.AddModelError(
-                "ServiceId",
-                "Girilen numaraya ait hizmet bulunamadı."
-            );
-
-            return View(model);
-        }
-
-        // secilen hizmetin bilgilerini aliyoruz
-        Service? selectedService = _context.Services.Find(model.ServiceId.Value);
+        // secilen hizmetin bilgilerini veritabanindan aliyoruz
+        Service? selectedService = _context.Services
+            .Find(model.ServiceId.Value);
 
         // hizmet bulunamazsa hata gosteriyoruz
         if (selectedService == null)
@@ -140,21 +119,41 @@ public class AppointmentsController : Controller
             return View(model);
         }
 
-        // yeni randevunun baslangic ve bitis saatini hesapliyoruz
+        // veterinerin secilen gun ve saatte calisip calismadigini kontrol ediyoruz
+        if (!IsWithinWorkingHours(
+            model.VeterinarianId.Value,
+            model.AppointmentDate.Value,
+            selectedService.DurationMinutes))
+        {
+            ModelState.AddModelError(
+                "AppointmentDate",
+                "Seçilen randevu zamanı veteriner hekimin çalışma saatleri dışında."
+            );
+
+            return View(model);
+        }
+
+        // yeni randevunun baslangic ve bitis saatlerini hesapliyoruz
         DateTime newStart = model.AppointmentDate.Value;
-        DateTime newEnd = newStart.AddMinutes(selectedService.DurationMinutes);
+
+        DateTime newEnd = newStart.AddMinutes(
+            selectedService.DurationMinutes
+        );
 
         // ayni veterinerin reddedilmemis randevularini aliyoruz
         List<Appointment> existingAppointments = _context.Appointments
             .Include(a => a.Service)
-            .Where(a => a.VeterinarianId == model.VeterinarianId.Value
-                     && a.Status != "Reddedildi")
+            .Where(a =>
+                a.VeterinarianId == model.VeterinarianId.Value &&
+                a.Status != "Reddedildi")
             .ToList();
 
-        // randevu saatleri birbiriyle cakisiyor mu kontrol ediyoruz
+        // randevu saatlerinin cakisup cakismadigini kontrol ediyoruz
         bool hasConflict = existingAppointments.Any(a =>
-            newStart < a.AppointmentDate.AddMinutes(a.Service.DurationMinutes)
-            && newEnd > a.AppointmentDate
+            newStart < a.AppointmentDate.AddMinutes(
+                a.Service.DurationMinutes
+            ) &&
+            newEnd > a.AppointmentDate
         );
 
         // cakisma varsa yeni randevuya izin vermiyoruz
@@ -168,7 +167,6 @@ public class AppointmentsController : Controller
             return View(model);
         }
 
-
         // form bilgileriyle yeni randevu olusturuyoruz
         Appointment appointment = new Appointment
         {
@@ -177,21 +175,19 @@ public class AppointmentsController : Controller
             ServiceId = model.ServiceId.Value,
             AppointmentDate = model.AppointmentDate.Value,
             Status = "Bekliyor",
+
             // randevuyu olusturan kisinin adini kaydediyoruz
             CreatedByName = model.CreatedByName
-
         };
 
-        // randevuyu veritabanina ekliyoruz
+        // yeni randevuyu veritabanina ekliyoruz
         _context.Appointments.Add(appointment);
 
-        // kaydi veritabanina uyguluyoruz
+        // degisiklikleri kaydediyoruz
         _context.SaveChanges();
 
-        // kullaniciya basari mesaji gosteriyoruz
         TempData["Message"] = "Randevu başarıyla oluşturuldu.";
 
-        // randevu listesine geri donuyoruz
         return RedirectToAction(nameof(Index));
     }
 
@@ -200,14 +196,18 @@ public class AppointmentsController : Controller
     {
         // kayitli hayvanlari listeye aliyoruz
         ViewBag.Pets = new SelectList(
-            _context.Pets.OrderBy(p => p.Name).ToList(),
+            _context.Pets
+                .OrderBy(p => p.Name)
+                .ToList(),
             "Id",
             "Name"
         );
 
         // kayitli veterinerleri listeye aliyoruz
         ViewBag.Veterinarians = new SelectList(
-            _context.Veterinarians.OrderBy(v => v.FullName).ToList(),
+            _context.Veterinarians
+                .OrderBy(v => v.FullName)
+                .ToList(),
             "Id",
             "FullName"
         );
@@ -231,7 +231,6 @@ public class AppointmentsController : Controller
         // randevuyu veritabaninda ariyoruz
         Appointment? appointment = _context.Appointments.Find(id);
 
-        // randevu bulunamazsa hata donduruyoruz
         if (appointment == null)
         {
             return NotFound();
@@ -247,7 +246,6 @@ public class AppointmentsController : Controller
             CreatedByName = appointment.CreatedByName
         };
 
-        // secim listelerini hazirliyoruz
         LoadFormOptions();
 
         return View(model);
@@ -266,7 +264,7 @@ public class AppointmentsController : Controller
             return NotFound();
         }
 
-        // formdaki secim listelerini hazirliyoruz
+        // hata durumunda secim listelerini yeniden gosteriyoruz
         LoadFormOptions();
 
         // form bilgilerini kontrol ediyoruz
@@ -323,8 +321,9 @@ public class AppointmentsController : Controller
             return View(model);
         }
 
-        // secilen hizmeti veritabanindan aliyoruz
-        Service? service = _context.Services.Find(model.ServiceId.Value);
+        // secilen hizmetin bilgilerini aliyoruz
+        Service? service = _context.Services
+            .Find(model.ServiceId.Value);
 
         if (service == null)
         {
@@ -336,22 +335,42 @@ public class AppointmentsController : Controller
             return View(model);
         }
 
+        // yeni randevu zamaninin mesai saatlerine uygunlugunu kontrol ediyoruz
+        if (!IsWithinWorkingHours(
+            model.VeterinarianId.Value,
+            model.AppointmentDate.Value,
+            service.DurationMinutes))
+        {
+            ModelState.AddModelError(
+                "AppointmentDate",
+                "Seçilen randevu zamanı veteriner hekimin çalışma saatleri dışında."
+            );
+
+            return View(model);
+        }
+
         // yeni baslangic ve bitis saatlerini hesapliyoruz
         DateTime newStart = model.AppointmentDate.Value;
-        DateTime newEnd = newStart.AddMinutes(service.DurationMinutes);
+
+        DateTime newEnd = newStart.AddMinutes(
+            service.DurationMinutes
+        );
 
         // ayni veterinerin diger randevularini getiriyoruz
         List<Appointment> otherAppointments = _context.Appointments
             .Include(a => a.Service)
-            .Where(a => a.Id != id
-                     && a.VeterinarianId == model.VeterinarianId.Value
-                     && a.Status != "Reddedildi")
+            .Where(a =>
+                a.Id != id &&
+                a.VeterinarianId == model.VeterinarianId.Value &&
+                a.Status != "Reddedildi")
             .ToList();
 
-        // diger randevularla saat cakismasi var mi bakiyoruz
+        // diger randevularla saat cakismasi var mi kontrol ediyoruz
         bool hasConflict = otherAppointments.Any(a =>
-            newStart < a.AppointmentDate.AddMinutes(a.Service.DurationMinutes)
-            && newEnd > a.AppointmentDate
+            newStart < a.AppointmentDate.AddMinutes(
+                a.Service.DurationMinutes
+            ) &&
+            newEnd > a.AppointmentDate
         );
 
         if (hasConflict)
@@ -390,13 +409,12 @@ public class AppointmentsController : Controller
             .Include(a => a.Service)
             .FirstOrDefault(a => a.Id == id);
 
-        // randevu bulunamazsa hata donduruyoruz
         if (appointment == null)
         {
             return NotFound();
         }
 
-        // randevuyu silme onay sayfasina gonderiyoruz
+        // silme onay sayfasini gosteriyoruz
         return View(appointment);
     }
 
@@ -408,25 +426,21 @@ public class AppointmentsController : Controller
         // silinecek randevuyu veritabaninda ariyoruz
         Appointment? appointment = _context.Appointments.Find(id);
 
-        // randevu bulunamazsa hata donduruyoruz
         if (appointment == null)
         {
             return NotFound();
         }
 
-        // randevuyu silinmek uzere isaretliyoruz
+        // randevuyu siliyoruz
         _context.Appointments.Remove(appointment);
 
         // silme islemini veritabanina kaydediyoruz
         _context.SaveChanges();
 
-        // kullaniciya basari mesaji gosteriyoruz
         TempData["Message"] = "Randevu başarıyla silindi.";
 
-        // randevu listesine geri donuyoruz
         return RedirectToAction(nameof(Index));
     }
-
 
     // randevunun onay veya ret durumunu guncelliyoruz
     [HttpPost]
@@ -444,13 +458,12 @@ public class AppointmentsController : Controller
             .Include(a => a.Service)
             .FirstOrDefault(a => a.Id == id);
 
-        // randevu yoksa hata donduruyoruz
         if (appointment == null)
         {
             return NotFound();
         }
 
-        // onaylama sirasinda saat cakismasini kontrol ediyoruz
+        // onaylama sirasinda saat kontrollerini yapiyoruz
         if (status == "Onaylandı")
         {
             DateTime newStart = appointment.AppointmentDate;
@@ -459,18 +472,33 @@ public class AppointmentsController : Controller
                 appointment.Service.DurationMinutes
             );
 
+            // veterinerin mesai saatlerine uygunlugunu kontrol ediyoruz
+            if (!IsWithinWorkingHours(
+                appointment.VeterinarianId,
+                appointment.AppointmentDate,
+                appointment.Service.DurationMinutes))
+            {
+                TempData["Message"] =
+                    "Randevu onaylanamadı. Seçilen saat veterinerin çalışma saatleri dışında.";
+
+                return RedirectToAction(nameof(Index));
+            }
+
             // ayni veterinerin diger aktif randevularini getiriyoruz
-            var otherAppointments = _context.Appointments
+            List<Appointment> otherAppointments = _context.Appointments
                 .Include(a => a.Service)
-                .Where(a => a.Id != id &&
-                            a.VeterinarianId == appointment.VeterinarianId &&
-                            a.Status != "Reddedildi")
+                .Where(a =>
+                    a.Id != id &&
+                    a.VeterinarianId == appointment.VeterinarianId &&
+                    a.Status != "Reddedildi")
                 .ToList();
 
-            // randevu saatlerinin cakisup cakismadigini kontrol ediyoruz
+            // randevu saatlerinin cakisip cakismadigini kontrol ediyoruz
             bool hasConflict = otherAppointments.Any(a =>
-                newStart < a.AppointmentDate.AddMinutes(a.Service.DurationMinutes)
-                && newEnd > a.AppointmentDate
+                newStart < a.AppointmentDate.AddMinutes(
+                    a.Service.DurationMinutes
+                ) &&
+                newEnd > a.AppointmentDate
             );
 
             if (hasConflict)
@@ -494,4 +522,41 @@ public class AppointmentsController : Controller
         return RedirectToAction(nameof(Index));
     }
 
+    // randevunun veterinerin calisma saatlerine uygunlugunu kontrol ediyoruz
+    private bool IsWithinWorkingHours(
+        int veterinarianId,
+        DateTime appointmentDate,
+        int durationMinutes)
+    {
+        // randevunun bitis zamanini hesapliyoruz
+        DateTime endDate = appointmentDate.AddMinutes(durationMinutes);
+
+        // randevunun ayni gun icinde bitmesini kontrol ediyoruz
+        if (appointmentDate.Date != endDate.Date)
+        {
+            return false;
+        }
+
+        // haftanin gununu pazartesi 1 pazar 7 olarak hesapliyoruz
+        int weekDay = ((int)appointmentDate.DayOfWeek + 6) % 7 + 1;
+
+        // randevunun baslangic ve bitis saatlerini aliyoruz
+        TimeOnly startTime = TimeOnly.FromDateTime(appointmentDate);
+        TimeOnly endTime = TimeOnly.FromDateTime(endDate);
+
+        // veterinerin secilen gundeki calisma saatlerini aliyoruz
+        var workingHours = _context.VeterinarianWorkingHours
+            .Where(w =>
+                w.VeterinarianId == veterinarianId &&
+                w.WeekDay == weekDay)
+            .ToList();
+
+        // randevunun bir mesai araligina tamamen sigmasini kontrol ediyoruz
+        bool isAvailable = workingHours.Any(w =>
+            startTime >= w.StartTime &&
+            endTime <= w.EndTime
+        );
+
+        return isAvailable;
+    }
 }
