@@ -31,4 +31,9 @@ public class PetCreateViewModel
     [Required(ErrorMessage = "Kilo bilgisi zorunludur.")]
     [Range(0.1, 200, ErrorMessage = "Kilo 0.1 ile 200 arasında olmalıdır.")]
     public double? Weight { get; set; }
+
+    // evcil hayvanin sahibini seciyoruz
+    [Display(Name = "Hayvan Sahibi")]
+    public int? PetOwnerId { get; set; }
+
 }

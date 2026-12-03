@@ -1,0 +1,75 @@
+@model PatiTakip.Models.PetOwner
+
+@{
+    ViewData["Title"] = "Hayvan Sahibi Düzenle";
+}
+
+<h2>Hayvan Sahibi Düzenle</h2>
+
+<p>Hayvan sahibinin bilgilerini güncelleyiniz.</p>
+
+@* hayvan sahibi bilgilerini duzenleme formunu olusturuyoruz *@
+<form asp-controller="PetOwners"
+      asp-action="Edit"
+      asp-route-id="@Model.Id"
+      method="post">
+
+    <div asp-validation-summary="ModelOnly"
+         class="text-danger"></div>
+
+    @* hayvan sahibinin adini ve soyadini duzenliyoruz *@
+    <div class="mb-3">
+        <label asp-for="FullName" class="form-label">
+            Ad Soyad
+        </label>
+
+        <input asp-for="FullName"
+               class="form-control" />
+
+        <span asp-validation-for="FullName"
+              class="text-danger"></span>
+    </div>
+
+    @* telefon numarasini duzenliyoruz *@
+    <div class="mb-3">
+        <label asp-for="Phone" class="form-label">
+            Telefon Numarası
+        </label>
+
+        <input asp-for="Phone"
+               type="tel"
+               class="form-control" />
+
+        <span asp-validation-for="Phone"
+              class="text-danger"></span>
+    </div>
+
+    @* eposta adresini duzenliyoruz *@
+    <div class="mb-3">
+        <label asp-for="Email" class="form-label">
+            E-posta Adresi (İsteğe Bağlı)
+        </label>
+
+        <input asp-for="Email"
+               type="email"
+               class="form-control" />
+
+        <span asp-validation-for="Email"
+              class="text-danger"></span>
+    </div>
+
+    @* kaydetme ve iptal butonlarini gosteriyoruz *@
+    <button type="submit" class="btn btn-success">
+        Değişiklikleri Kaydet
+    </button>
+
+    <a asp-controller="PetOwners"
+       asp-action="Index"
+       class="btn btn-secondary">
+        İptal
+    </a>
+</form>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

@@ -98,6 +98,9 @@ namespace PatiTakip.Migrations
                         .HasMaxLength(50)
                         .HasColumnType("TEXT");
 
+                    b.Property<int?>("PetOwnerId")
+                        .HasColumnType("INTEGER");
+
                     b.Property<string>("Species")
                         .IsRequired()
                         .HasMaxLength(50)
@@ -108,7 +111,34 @@ namespace PatiTakip.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("PetOwnerId");
+
                     b.ToTable("Pets");
+                });
+
+            modelBuilder.Entity("PatiTakip.Models.PetOwner", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Email")
+                        .HasMaxLength(150)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("FullName")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Phone")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("PetOwners");
                 });
 
             modelBuilder.Entity("PatiTakip.Models.Service", b =>
@@ -251,6 +281,16 @@ namespace PatiTakip.Migrations
                     b.Navigation("Veterinarian");
                 });
 
+            modelBuilder.Entity("PatiTakip.Models.Pet", b =>
+                {
+                    b.HasOne("PatiTakip.Models.PetOwner", "PetOwner")
+                        .WithMany("Pets")
+                        .HasForeignKey("PetOwnerId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("PetOwner");
+                });
+
             modelBuilder.Entity("PatiTakip.Models.Vaccination", b =>
                 {
                     b.HasOne("PatiTakip.Models.Pet", "Pet")
@@ -290,6 +330,11 @@ namespace PatiTakip.Migrations
                         .IsRequired();
 
                     b.Navigation("Veterinarian");
+                });
+
+            modelBuilder.Entity("PatiTakip.Models.PetOwner", b =>
+                {
+                    b.Navigation("Pets");
                 });
 #pragma warning restore 612, 618
         }

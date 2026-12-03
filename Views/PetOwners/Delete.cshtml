@@ -1,0 +1,71 @@
+@model PatiTakip.Models.PetOwner
+
+@{
+    ViewData["Title"] = "Hayvan Sahibi Sil";
+}
+
+<h2>Hayvan Sahibi Sil</h2>
+
+<div class="alert alert-warning">
+    Bu hayvan sahibini silmek istediğinize emin misiniz?
+    Bu işlem geri alınamaz.
+</div>
+
+@* silinecek hayvan sahibinin bilgilerini gosteriyoruz *@
+<div class="card mb-3">
+    <div class="card-body">
+        <h5 class="card-title">Hayvan Sahibi Bilgileri</h5>
+
+        <p>
+            <strong>Ad Soyad:</strong>
+            @Model.FullName
+        </p>
+
+        <p>
+            <strong>Telefon:</strong>
+            @Model.Phone
+        </p>
+
+        <p>
+            <strong>E-posta:</strong>
+            @(string.IsNullOrWhiteSpace(Model.Email)
+                ? "Belirtilmemiş"
+                : Model.Email)
+        </p>
+
+        <p>
+            <strong>Kayıtlı Hayvan Sayısı:</strong>
+            @Model.Pets.Count
+        </p>
+    </div>
+</div>
+
+@* hayvan varsa silme islemini engelliyoruz *@
+@if (Model.Pets.Count > 0)
+{
+    <div class="alert alert-danger">
+        Bu kişiye kayıtlı evcil hayvanlar bulunduğu için
+        hayvan sahibi silinemez.
+    </div>
+
+    <a asp-action="Index" class="btn btn-secondary">
+        Listeye Dön
+    </a>
+}
+else
+{
+    @* silme islemini post istegiyle gonderiyoruz *@
+    <form asp-controller="PetOwners"
+          asp-action="DeleteConfirmed"
+          asp-route-id="@Model.Id"
+          method="post">
+
+        <button type="submit" class="btn btn-danger">
+            Evet, Sil
+        </button>
+
+        <a asp-action="Index" class="btn btn-secondary">
+            İptal
+        </a>
+    </form>
+}

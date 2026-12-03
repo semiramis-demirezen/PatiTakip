@@ -23,6 +23,10 @@ public class AppDbContext : DbContext
     // veteriner hizmet eslestirmelerini tutuyoruz
     public DbSet<VeterinarianService> VeterinarianServices { get; set; }
 
+    // hayvan sahiplerini veritabaninda tutuyoruz
+    public DbSet<PetOwner> PetOwners { get; set; }
+
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);
@@ -83,5 +87,14 @@ public class AppDbContext : DbContext
                 vs.ServiceId
             })
             .IsUnique();
+
+        
+        // evcil hayvani sahibiyle iliskilendiriyoruz
+        modelBuilder.Entity<Pet>()
+            .HasOne(p => p.PetOwner)
+            .WithMany(o => o.Pets)
+            .HasForeignKey(p => p.PetOwnerId)
+            .OnDelete(DeleteBehavior.Restrict);
+
     }
 }
