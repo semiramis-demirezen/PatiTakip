@@ -53,6 +53,32 @@ namespace PatiTakip.Migrations
                     b.ToTable("Appointments");
                 });
 
+            modelBuilder.Entity("PatiTakip.Models.Clinic", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Address")
+                        .IsRequired()
+                        .HasMaxLength(250)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Phone")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("Clinics");
+                });
+
             modelBuilder.Entity("PatiTakip.Models.Pet", b =>
                 {
                     b.Property<int>("Id")
@@ -151,6 +177,28 @@ namespace PatiTakip.Migrations
                     b.ToTable("Veterinarians");
                 });
 
+            modelBuilder.Entity("PatiTakip.Models.VeterinarianService", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("ServiceId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("VeterinarianId")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ServiceId");
+
+                    b.HasIndex("VeterinarianId", "ServiceId")
+                        .IsUnique();
+
+                    b.ToTable("VeterinarianServices");
+                });
+
             modelBuilder.Entity("PatiTakip.Models.VeterinarianWorkingHour", b =>
                 {
                     b.Property<int>("Id")
@@ -212,6 +260,25 @@ namespace PatiTakip.Migrations
                         .IsRequired();
 
                     b.Navigation("Pet");
+                });
+
+            modelBuilder.Entity("PatiTakip.Models.VeterinarianService", b =>
+                {
+                    b.HasOne("PatiTakip.Models.Service", "Service")
+                        .WithMany()
+                        .HasForeignKey("ServiceId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("PatiTakip.Models.Veterinarian", "Veterinarian")
+                        .WithMany()
+                        .HasForeignKey("VeterinarianId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Service");
+
+                    b.Navigation("Veterinarian");
                 });
 
             modelBuilder.Entity("PatiTakip.Models.VeterinarianWorkingHour", b =>
