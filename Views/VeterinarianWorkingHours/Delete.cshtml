@@ -1,0 +1,38 @@
+@model PatiTakip.Models.VeterinarianWorkingHour
+
+@{
+    ViewData["Title"] = "Çalışma Saati Sil";
+    string[] days =
+    {
+        "Pazartesi", "Salı", "Çarşamba", "Perşembe",
+        "Cuma", "Cumartesi", "Pazar"
+    };
+}
+
+<h2>Çalışma Saati Sil</h2>
+
+<div class="alert alert-warning">
+    Bu çalışma saatini silmek istediğinize emin misiniz?
+</div>
+
+<div class="card mb-3">
+    <div class="card-body">
+        <p><strong>Veteriner:</strong> @Model.Veterinarian.FullName</p>
+        <p><strong>Gün:</strong> @days[Model.WeekDay - 1]</p>
+        <p><strong>Başlangıç:</strong> @Model.StartTime.ToString("HH:mm")</p>
+        <p><strong>Bitiş:</strong> @Model.EndTime.ToString("HH:mm")</p>
+    </div>
+</div>
+
+<form asp-action="DeleteConfirmed"
+      asp-route-id="@Model.Id"
+      method="post">
+
+    <button type="submit" class="btn btn-danger">
+        Evet, Sil
+    </button>
+
+    <a asp-action="Index" class="btn btn-secondary">
+        İptal
+    </a>
+</form>
