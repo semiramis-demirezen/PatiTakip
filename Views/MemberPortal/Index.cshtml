@@ -1,0 +1,16 @@
+@model List<PatiTakip.Models.Pet>
+@{
+    ViewData["Title"] = "Evcil Hayvanlarım";
+}
+<div class="pt-hero"><h2>Hoş geldiniz, @ViewBag.OwnerName 🐾</h2><p>Hayvanlarınızın sağlık durumunu ve randevularını buradan takip edin.</p></div>
+@if (TempData["Message"] is not null) { <div class="alert alert-success">@TempData["Message"]</div> }
+<div class="pt-card">
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3"><h3 class="pt-card-title mb-0">Hayvanlarım</h3><a asp-action="CreatePet" class="btn btn-success">+ Hayvan Ekle</a></div>
+    @if (!Model.Any()) { <p class="text-muted">Henüz evcil hayvan kaydetmediniz.</p> }
+    <div class="pt-pet-grid">
+        @foreach (var p in Model) {
+            <div class="pt-pet-tile"><div class="pt-pet-icon">🐾</div><h3>@p.Name</h3><p>@p.Species · @p.Breed</p><p>@(p.BirthDate?.ToString("dd.MM.yyyy") ?? "Belirtilmemiş")</p><a asp-action="Health" asp-route-id="@p.Id" class="btn btn-sm btn-outline-success">Sağlık Dosyası</a> <a asp-action="EditPet" asp-route-id="@p.Id" class="btn btn-sm btn-outline-warning">Düzenle</a> <a asp-action="DeletePet" asp-route-id="@p.Id" class="btn btn-sm btn-outline-danger">Sil</a></div>
+        }
+    </div>
+</div>
+<div class="pt-card"><a asp-action="Appointments" class="btn btn-success">Randevularımı Gör</a> <a asp-action="CreateAppointment" class="btn btn-outline-success">Yeni Randevu</a></div>

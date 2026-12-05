@@ -1,0 +1,26 @@
+@model PatiTakip.ViewModels.RowActionsViewModel
+
+@* liste satirinin ortak islem butonlarini gosteriyoruz *@
+<div class="pt-row-actions" role="group" aria-label="Kayıt işlemleri">
+    @if (Model.ShowDetails)
+    {
+        <a asp-controller="@Model.Controller" asp-action="Details" asp-route-id="@Model.Id"
+           class="pt-action pt-action-view" aria-label="Kayıt @Model.Id detayları">
+            <span aria-hidden="true">↗</span> Detay
+        </a>
+    }
+    @if (Model.ShowEdit)
+    {
+        <a asp-controller="@Model.Controller" asp-action="Edit" asp-route-id="@Model.Id"
+           class="pt-action pt-action-edit" aria-label="Kayıt @Model.Id düzenle">
+            <span aria-hidden="true">✎</span> Düzenle
+        </a>
+    }
+    @if (Model.ShowDelete)
+    {
+        <a asp-controller="@Model.Controller" asp-action="Delete" asp-route-id="@Model.Id"
+           class="pt-action pt-action-delete" aria-label="Kayıt @Model.Id sil">
+            <span aria-hidden="true">×</span> Sil
+        </a>
+    }
+</div>

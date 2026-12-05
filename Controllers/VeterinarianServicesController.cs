@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.EntityFrameworkCore;
@@ -7,6 +8,8 @@ using PatiTakip.ViewModels;
 
 namespace PatiTakip.Controllers;
 
+// hangi veterinerin hangi hizmeti verdigini yonetir (sadece admin)
+[Authorize(Roles = RoleNames.Admin)]
 public class VeterinarianServicesController : Controller
 {
     private readonly AppDbContext _context;
@@ -16,60 +19,61 @@ public class VeterinarianServicesController : Controller
         _context = context;
     }
 
-    // veteriner hizmet eslestirmelerini listeliyoruz
-    [HttpGet]
-    public IActionResult Index()
+    // eslestirmeleri listeliyoruz
+    public async Task<IActionResult> Index()
     {
-        var records = _context.VeterinarianServices
+        List<VeterinarianService> records = await _context.VeterinarianServices
             .Include(vs => vs.Veterinarian)
             .Include(vs => vs.Service)
             .OrderBy(vs => vs.Veterinarian.FullName)
             .ThenBy(vs => vs.Service.Name)
-            .ToList();
+            .ToListAsync();
 
         return View(records);
     }
 
-    // eslestirme ekleme formunu aciyoruz
+    // eslestirme formunu aciyoruz
     [HttpGet]
-    public IActionResult Create()
+    public async Task<IActionResult> Create()
     {
-        LoadOptions();
+        await LoadOptionsAsync();
+
         return View(new VeterinarianServiceCreateViewModel());
     }
 
-    // yeni eslestirme kaydediyoruz
+    // yeni eslestirmeyi kaydediyoruz
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public IActionResult Create(VeterinarianServiceCreateViewModel model)
+    public async Task<IActionResult> Create(VeterinarianServiceCreateViewModel model)
     {
-        LoadOptions();
+        await LoadOptionsAsync();
 
         if (!ModelState.IsValid)
         {
             return View(model);
         }
 
-        bool veterinarianExists = _context.Veterinarians.Any(v =>
-            v.Id == model.VeterinarianId!.Value);
-
-        bool serviceExists = _context.Services.Any(s =>
-            s.Id == model.ServiceId!.Value);
+        bool veterinarianExists = await _context.Veterinarians.AnyAsync(v => v.Id == model.VeterinarianId!.Value);
+        bool serviceExists = await _context.Services.AnyAsync(s => s.Id == model.ServiceId!.Value);
 
         if (!veterinarianExists)
         {
-            ModelState.AddModelError(
-                nameof(model.VeterinarianId),
-                "Veteriner bulunamadı."
-            );
+            ModelState.AddModelError(nameof(model.VeterinarianId), "Seçilen veteriner hekim bulunamadı.");
         }
 
         if (!serviceExists)
         {
-            ModelState.AddModelError(
-                nameof(model.ServiceId),
-                "Hizmet bulunamadı."
-            );
+            ModelState.AddModelError(nameof(model.ServiceId), "Seçilen hizmet bulunamadı.");
+        }
+
+        // ayni eslestirme ikinci kez eklenemez
+        bool alreadyExists = await _context.VeterinarianServices.AnyAsync(vs =>
+            vs.VeterinarianId == model.VeterinarianId!.Value &&
+            vs.ServiceId == model.ServiceId!.Value);
+
+        if (alreadyExists)
+        {
+            ModelState.AddModelError(string.Empty, "Bu veteriner hekim bu hizmetle zaten eşleştirilmiş.");
         }
 
         if (!ModelState.IsValid)
@@ -77,39 +81,77 @@ public class VeterinarianServicesController : Controller
             return View(model);
         }
 
-        bool exists = _context.VeterinarianServices.Any(vs =>
-            vs.VeterinarianId == model.VeterinarianId!.Value &&
-            vs.ServiceId == model.ServiceId!.Value);
-
-        if (exists)
-        {
-            ModelState.AddModelError(
-                "",
-                "Bu veteriner ve hizmet daha önce eşleştirilmiş."
-            );
-
-            return View(model);
-        }
-
-        var record = new VeterinarianService
+        _context.VeterinarianServices.Add(new VeterinarianService
         {
             VeterinarianId = model.VeterinarianId!.Value,
             ServiceId = model.ServiceId!.Value
-        };
+        });
 
-        _context.VeterinarianServices.Add(record);
-        _context.SaveChanges();
+        await _context.SaveChangesAsync();
 
-        TempData["Message"] = "Veteriner ve hizmet eşleştirildi.";
+        TempData["Message"] = "Eşleştirme başarıyla kaydedildi.";
+
         return RedirectToAction(nameof(Index));
+    }
+
+    // eslestirmeyi guncelliyoruz
+    [HttpGet]
+    public async Task<IActionResult> Edit(int id)
+    {
+        var record = await _context.VeterinarianServices.FindAsync(id);
+        if (record == null) return NotFound();
+        await LoadOptionsAsync();
+        ViewBag.EditId = id;
+        return View(new VeterinarianServiceCreateViewModel
+        {
+            VeterinarianId = record.VeterinarianId,
+            ServiceId = record.ServiceId
+        });
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Edit(int id, VeterinarianServiceCreateViewModel model)
+    {
+        var record = await _context.VeterinarianServices.FindAsync(id);
+        if (record == null) return NotFound();
+        await LoadOptionsAsync();
+        ViewBag.EditId = id;
+        if (!ModelState.IsValid) return View(model);
+
+        if (!await _context.Veterinarians.AnyAsync(v => v.Id == model.VeterinarianId!.Value))
+            ModelState.AddModelError(nameof(model.VeterinarianId), "Veteriner bulunamadı.");
+        if (!await _context.Services.AnyAsync(x => x.Id == model.ServiceId!.Value))
+            ModelState.AddModelError(nameof(model.ServiceId), "Hizmet bulunamadı.");
+        if (await _context.VeterinarianServices.AnyAsync(x => x.Id != id &&
+                x.VeterinarianId == model.VeterinarianId!.Value && x.ServiceId == model.ServiceId!.Value))
+            ModelState.AddModelError(string.Empty, "Bu eşleştirme zaten mevcut.");
+        if (!ModelState.IsValid) return View(model);
+
+        record.VeterinarianId = model.VeterinarianId!.Value;
+        record.ServiceId = model.ServiceId!.Value;
+        await _context.SaveChangesAsync();
+        TempData["Message"] = "Eşleştirme güncellendi.";
+        return RedirectToAction(nameof(Index));
+    }
+
+    // silmeden once onay sayfasini gosteriyoruz
+    [HttpGet]
+    public async Task<IActionResult> Delete(int id)
+    {
+        var record = await _context.VeterinarianServices
+            .Include(x => x.Veterinarian).Include(x => x.Service)
+            .FirstOrDefaultAsync(x => x.Id == id);
+        if (record == null) return NotFound();
+        return View(record);
     }
 
     // eslestirmeyi kaldiriyoruz
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public IActionResult Delete(int id)
+    public async Task<IActionResult> DeleteConfirmed(int id)
     {
-        var record = _context.VeterinarianServices.Find(id);
+        VeterinarianService? record = await _context.VeterinarianServices.FindAsync(id);
 
         if (record == null)
         {
@@ -117,25 +159,24 @@ public class VeterinarianServicesController : Controller
         }
 
         _context.VeterinarianServices.Remove(record);
-        _context.SaveChanges();
+        await _context.SaveChangesAsync();
 
         TempData["Message"] = "Eşleştirme kaldırıldı.";
+
         return RedirectToAction(nameof(Index));
     }
 
-    // form seceneklerini getiriyoruz
-    private void LoadOptions()
+    // veteriner ve hizmet listelerini hazirliyoruz
+    private async Task LoadOptionsAsync()
     {
         ViewBag.Veterinarians = new SelectList(
-            _context.Veterinarians.OrderBy(v => v.FullName).ToList(),
+            await _context.Veterinarians.OrderBy(v => v.FullName).ToListAsync(),
             "Id",
-            "FullName"
-        );
+            "FullName");
 
         ViewBag.Services = new SelectList(
-            _context.Services.OrderBy(s => s.Name).ToList(),
+            await _context.Services.OrderBy(s => s.Name).ToListAsync(),
             "Id",
-            "Name"
-        );
+            "Name");
     }
 }

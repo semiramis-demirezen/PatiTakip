@@ -1,0 +1,9 @@
+@model List<PatiTakip.Models.Vaccination>
+@{ ViewData["Title"] = "Sağlık Dosyası"; }
+<div class="pt-hero"><h2>@ViewBag.Pet.Name 🐾</h2><p>Aşı takvimi ve muayene kayıtları</p></div>
+<div class="pt-card"><h3 class="pt-card-title">Aşı Takvimi</h3><div class="table-responsive"><table class="table"><thead><tr><th>Aşı</th><th>Yapıldığı Tarih</th><th>Sonraki Doz</th></tr></thead><tbody>
+@foreach (var v in Model) { <tr><td>@v.VaccineName</td><td>@v.DateAdministered.ToString("dd.MM.yyyy")</td><td>@v.NextDoseDate.ToString("dd.MM.yyyy")</td></tr> }
+</tbody></table></div>@if (!Model.Any()) { <p class="text-muted">Aşı kaydı bulunmuyor.</p> }</div>
+<div class="pt-card"><h3 class="pt-card-title">Muayene Notları</h3>
+@foreach (var m in (List<PatiTakip.Models.MedicalRecord>)ViewBag.Records) { <div class="pt-line"><strong>@m.Appointment.AppointmentDate.ToString("dd.MM.yyyy")</strong><p>@m.Notes</p></div> }
+</div>

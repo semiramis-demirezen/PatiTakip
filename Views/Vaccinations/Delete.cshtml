@@ -5,8 +5,6 @@
     ViewData["Title"] = "Aşı Kaydı Sil";
 }
 
-<h2>Aşı Kaydı Sil</h2>
-
 <div class="alert alert-warning">
     Bu aşı kaydını silmek istediğinize emin misiniz?
     Bu işlem geri alınamaz.
@@ -18,8 +16,8 @@
         <h5 class="card-title">@Model.VaccineName</h5>
 
         <p class="card-text">
-            <strong>Hayvan Numarası:</strong>
-            @Model.PetId
+            <strong>Evcil Hayvan:</strong>
+            @(Model.Pet?.Name ?? "Hayvan") (No: @Model.PetId)
         </p>
 
         <p class="card-text">

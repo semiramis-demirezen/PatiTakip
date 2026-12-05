@@ -12,4 +12,7 @@ public class Veterinarian
 
     // veterinerin uzmanlik alani
     public string Specialty { get; set; } = string.Empty;
+
+    // veterinerin giris yaptigi Identity kullanici numarasi
+    public string? UserId { get; set; }
 }

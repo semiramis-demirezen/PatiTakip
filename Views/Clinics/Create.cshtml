@@ -4,8 +4,6 @@
     ViewData["Title"] = "Klinik Ekle";
 }
 
-<h2>Yeni Klinik Ekle</h2>
-
 <form asp-action="Create" method="post">
 
     <div asp-validation-summary="ModelOnly" class="text-danger"></div>
@@ -27,6 +25,8 @@
         <input asp-for="Phone" class="form-control" />
         <span asp-validation-for="Phone" class="text-danger"></span>
     </div>
+
+    <div class="mb-3"><label asp-for="OpeningHours" class="form-label">Klinik Çalışma Saatleri</label><input asp-for="OpeningHours" class="form-control" placeholder="Pzt-Cuma 09:00-17:00" /></div>
 
     <button type="submit" class="btn btn-success">Kaydet</button>
     <a asp-action="Index" class="btn btn-secondary">İptal</a>

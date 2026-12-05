@@ -1,0 +1,3 @@
+@model PatiTakip.Models.MedicalRecord
+@{ ViewData["Title"] = "Muayene Notu"; }
+<div class="pt-form-card"><p><strong>Hasta:</strong> @ViewBag.PetName</p><form asp-action="Note" asp-route-id="@Model.AppointmentId" method="post"><div asp-validation-summary="All" class="text-danger"></div><div class="mb-3"><label for="notes" class="form-label">Muayene Notları</label><textarea id="notes" name="notes" rows="6" maxlength="2000" class="form-control" required>@Model.Notes</textarea></div><button class="btn btn-success" type="submit">Kaydet</button> <a asp-action="Index" class="btn btn-outline-secondary">İptal</a></form></div>

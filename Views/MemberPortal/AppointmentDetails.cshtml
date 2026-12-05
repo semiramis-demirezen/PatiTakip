@@ -1,0 +1,24 @@
+@model PatiTakip.Models.Appointment
+@{
+    ViewData["Title"] = "Randevu Detayı";
+    var record = ViewBag.Record as PatiTakip.Models.MedicalRecord;
+}
+<div class="pt-card">
+    <h3 class="pt-card-title">Randevu #@Model.Id</h3>
+    <table class="table">
+        <tbody>
+            <tr><th style="width:200px">Evcil Hayvan</th><td>@Model.Pet.Name</td></tr>
+            <tr><th>Hizmet</th><td>@Model.Service.Name</td></tr>
+            <tr><th>Süre</th><td>@Model.Service.DurationMinutes dakika</td></tr>
+            <tr><th>Ücret</th><td>@Model.Service.Price.ToString("0.##") TL</td></tr>
+            <tr><th>Veteriner Hekim</th><td>@Model.Veterinarian.FullName (@Model.Veterinarian.Specialty)</td></tr>
+            <tr><th>Tarih / Saat</th><td>@Model.AppointmentDate.ToString("dd.MM.yyyy HH:mm") - @Model.AppointmentDate.AddMinutes(Model.Service.DurationMinutes).ToString("HH:mm")</td></tr>
+            <tr><th>Durum</th><td><span class="pt-status">@Model.Status</span></td></tr>
+            @if (record != null)
+            {
+                <tr><th>Muayene Notu</th><td>@record.Notes</td></tr>
+            }
+        </tbody>
+    </table>
+    <a asp-action="Appointments" class="btn btn-outline-secondary">Randevularıma Dön</a>
+</div>

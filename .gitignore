@@ -17,3 +17,14 @@ appsettings.Local.json
 *.db
 *.db-shm
 *.db-wal
+
+# Arsiv dosyalari
+*.zip
+*.tar.gz
+
+# Gizli ortam degiskenleri ve sertifikalar
+.env
+.env.*
+*.pfx
+*.pem
+*.key

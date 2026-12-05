@@ -1,0 +1,13 @@
+@model List<PatiTakip.ViewModels.AdminUserSummary>
+@{ ViewData["Title"] = "Kullanıcı Yönetimi"; }
+<p class="pt-subtitle pt-page-intro">Kullanıcı hesaplarını ve rollerini görüntüleyin, yeni kullanıcı ekleyin.</p>
+<div class="pt-card pt-list-card">
+    <div class="pt-list-top mb-4"><div><h2 class="pt-card-title mb-1">👥 Kullanıcılar</h2><span class="pt-list-count">Toplam @Model.Count hesap</span></div><a asp-action="Create" class="btn btn-success">+ Kullanıcı Ekle</a></div>
+    <div class="table-responsive"><table class="table pt-data-table"><thead><tr><th>E-POSTA</th><th>ROL</th></tr></thead><tbody>
+    @foreach (var user in Model)
+    {
+        <tr><td><div class="pt-entity"><span class="pt-entity-avatar">👤</span><strong>@user.Email</strong></div></td><td><span class="pt-soft-tag">@user.Role</span></td></tr>
+    }
+    </tbody></table></div>
+    @if (!Model.Any()) { <p class="pt-empty-message">Henüz kayıtlı kullanıcı bulunmuyor.</p> }
+</div>

@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using PatiTakip.Data;
@@ -5,67 +6,59 @@ using PatiTakip.Models;
 
 namespace PatiTakip.Controllers;
 
+// hayvan sahibi islemleri (sadece admin)
+[Authorize(Roles = RoleNames.Admin)]
 public class PetOwnersController : Controller
 {
+    // veritabani islemleri icin context kullaniyoruz
     private readonly AppDbContext _context;
 
-    // veritabani baglantisini aliyoruz
     public PetOwnersController(AppDbContext context)
     {
         _context = context;
     }
 
-    // hayvan sahiplerini listeliyoruz
-    [HttpGet]
-    public IActionResult Index()
+    // hayvan sahiplerini ve hayvan sayilarini listeliyoruz
+    public async Task<IActionResult> Index()
     {
-        var owners = _context.PetOwners
+        List<PetOwner> owners = await _context.PetOwners
             .Include(o => o.Pets)
             .OrderBy(o => o.FullName)
-            .ToList();
+            .ToListAsync();
 
         return View(owners);
     }
 
-    // yeni hayvan sahibi ekleme formunu aciyoruz
+    // hayvan sahibi ekleme formunu aciyoruz
     [HttpGet]
     public IActionResult Create()
     {
-        return View(new PetOwner());
+        return View();
     }
 
-    // yeni hayvan sahibini kaydediyoruz
+    // formdan gelen hayvan sahibi bilgilerini kaydediyoruz
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public IActionResult Create(PetOwner model)
+    public async Task<IActionResult> Create([Bind("FullName,Phone,Email")] PetOwner owner)
     {
-        // form bilgilerini kontrol ediyoruz
         if (!ModelState.IsValid)
         {
-            return View(model);
+            return View(owner);
         }
 
-        // hayvan sahibini veritabanina ekliyoruz
-        PetOwner owner = new PetOwner
-        {
-            FullName = model.FullName.Trim(),
-            Phone = model.Phone.Trim(),
-            Email = model.Email?.Trim()
-        };
-
         _context.PetOwners.Add(owner);
-        _context.SaveChanges();
+        await _context.SaveChangesAsync();
 
-        TempData["Message"] = "Hayvan sahibi başarıyla eklendi.";
+        TempData["Message"] = "Hayvan sahibi başarıyla kaydedildi.";
 
         return RedirectToAction(nameof(Index));
     }
 
     // duzenlenecek hayvan sahibini getiriyoruz
     [HttpGet]
-    public IActionResult Edit(int id)
+    public async Task<IActionResult> Edit(int id)
     {
-        PetOwner? owner = _context.PetOwners.Find(id);
+        PetOwner? owner = await _context.PetOwners.FindAsync(id);
 
         if (owner == null)
         {
@@ -75,43 +68,43 @@ public class PetOwnersController : Controller
         return View(owner);
     }
 
-    // hayvan sahibinin bilgilerini guncelliyoruz
+    // hayvan sahibi bilgilerini guncelliyoruz
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public IActionResult Edit(int id, PetOwner model)
+    public async Task<IActionResult> Edit(int id, [Bind("FullName,Phone,Email")] PetOwner model)
     {
-        PetOwner? owner = _context.PetOwners.Find(id);
+        PetOwner? owner = await _context.PetOwners.FindAsync(id);
 
         if (owner == null)
         {
             return NotFound();
         }
 
-        // form bilgilerini kontrol ediyoruz
         if (!ModelState.IsValid)
         {
+            model.Id = id;
+
             return View(model);
         }
 
-        // mevcut hayvan sahibinin bilgilerini guncelliyoruz
-        owner.FullName = model.FullName.Trim();
-        owner.Phone = model.Phone.Trim();
-        owner.Email = model.Email?.Trim();
+        owner.FullName = model.FullName;
+        owner.Phone = model.Phone;
+        owner.Email = model.Email;
 
-        _context.SaveChanges();
+        await _context.SaveChangesAsync();
 
-        TempData["Message"] = "Hayvan sahibi başarıyla güncellendi.";
+        TempData["Message"] = "Hayvan sahibi bilgileri başarıyla güncellendi.";
 
         return RedirectToAction(nameof(Index));
     }
 
     // silinecek hayvan sahibini getiriyoruz
     [HttpGet]
-    public IActionResult Delete(int id)
+    public async Task<IActionResult> Delete(int id)
     {
-        PetOwner? owner = _context.PetOwners
+        PetOwner? owner = await _context.PetOwners
             .Include(o => o.Pets)
-            .FirstOrDefault(o => o.Id == id);
+            .FirstOrDefaultAsync(o => o.Id == id);
 
         if (owner == null)
         {
@@ -121,33 +114,38 @@ public class PetOwnersController : Controller
         return View(owner);
     }
 
-    // hayvan sahibini veritabanindan siliyoruz
+    // onaylanan hayvan sahibini siliyoruz
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public IActionResult DeleteConfirmed(int id)
+    public async Task<IActionResult> DeleteConfirmed(int id)
     {
-        PetOwner? owner = _context.PetOwners.Find(id);
+        PetOwner? owner = await _context.PetOwners
+            .Include(o => o.Pets)
+            .FirstOrDefaultAsync(o => o.Id == id);
 
         if (owner == null)
         {
             return NotFound();
         }
 
-        // sahibine kayitli hayvan varsa silinmesini engelliyoruz
-        bool hasPets = _context.Pets
-            .Any(p => p.PetOwnerId == id);
-
-        if (hasPets)
+        // hayvani olan sahip silinemez
+        if (owner.Pets.Count > 0)
         {
-            TempData["Message"] =
-                "Bu kişiye kayıtlı evcil hayvanlar bulunduğu için hayvan sahibi silinemez.";
+            TempData["Message"] = "Bu kişiye kayıtlı evcil hayvanlar bulunduğu için silme işlemi yapılamadı.";
 
             return RedirectToAction(nameof(Index));
         }
 
-        // hayvan sahibini siliyoruz
+        // giris hesabi olan uye silinemez
+        if (owner.UserId != null)
+        {
+            TempData["Message"] = "Kullanıcı hesabı olan hayvan sahibi silinemez.";
+
+            return RedirectToAction(nameof(Index));
+        }
+
         _context.PetOwners.Remove(owner);
-        _context.SaveChanges();
+        await _context.SaveChangesAsync();
 
         TempData["Message"] = "Hayvan sahibi başarıyla silindi.";
 

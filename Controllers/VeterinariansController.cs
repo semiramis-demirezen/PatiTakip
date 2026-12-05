@@ -1,13 +1,16 @@
 using PatiTakip.ViewModels;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using PatiTakip.Models;
 using PatiTakip.Data;
 
 namespace PatiTakip.Controllers;
 
+// veteriner hekim yonetimi sadece admin tarafindan yapilir
+[Authorize(Roles = RoleNames.Admin)]
 public class VeterinariansController : Controller
 {
-    
+
     // veterinerleri veritabanindan listeliyoruz
     public IActionResult Index()
     {
@@ -28,7 +31,7 @@ public class VeterinariansController : Controller
     }
 
 
-    
+
     // formdan gelen veteriner bilgilerini aliyoruz
     [HttpPost]
     [ValidateAntiForgeryToken]
@@ -159,6 +162,19 @@ public class VeterinariansController : Controller
         if (veterinarian == null)
         {
             return NotFound();
+        }
+
+        // randevusu, calisma saati veya hizmet eslestirmesi olan veterinerin silinmesini engelliyoruz
+        bool isUsed = _context.Appointments.Any(a => a.VeterinarianId == id) ||
+                      _context.VeterinarianWorkingHours.Any(w => w.VeterinarianId == id) ||
+                      _context.VeterinarianServices.Any(vs => vs.VeterinarianId == id);
+
+        if (isUsed)
+        {
+            TempData["Message"] =
+                "Bu veterinerin randevu, çalışma saati veya hizmet kayıtları bulunduğu için silinemedi.";
+
+            return RedirectToAction(nameof(Index));
         }
 
         // veterineri silinmek uzere isaretliyoruz

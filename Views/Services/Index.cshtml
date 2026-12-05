@@ -1,61 +1,36 @@
-
-@* controller'dan gelen hizmet listesini aliyor *@
 @model List<PatiTakip.Models.Service>
-
 @{
-    // sayfanin basligini belirliyor
     ViewData["Title"] = "Hizmetler";
+    ViewData["ListTitle"] = "⚕️ Aktif Hizmetler";
+    ViewData["ListCount"] = Model.Count;
+    ViewData["ListCountLabel"] = "hizmet";
+    ViewData["ListController"] = "Services";
+    ViewData["ListButtonText"] = "Yeni Hizmet Ekle";
+    ViewData["ListSearchId"] = "servicesSearch";
+    ViewData["ListSearchPlaceholder"] = "Hizmetler içerisinde ara...";
+    ViewData["ListTableId"] = "servicesTable";
+    ViewData["ListShowCreate"] = true;
 }
-
-<h2>Klinik Hizmetleri</h2>
-
-
-@* hizmet ekleme sayfasina gidiyoruz *@
-<a asp-controller="Services"
-   asp-action="Create"
-   class="btn btn-primary mb-3">
-    Yeni Hizmet Ekle
-</a>
-
-
-@* form gonderildikten sonra gelen mesaji gosteriyoruz *@
-@if (TempData["Message"] != null)
-{
-    <div class="alert alert-info">
-        @TempData["Message"]
+<p class="pt-subtitle pt-page-intro">Hizmet kayıtlarını görüntüleyebilir ve yönetebilirsiniz.</p>
+@if (TempData["Message"] is not null) { <div class="alert alert-info" role="status">@TempData["Message"]</div> }
+<section class="pt-card pt-list-card">
+    @await Html.PartialAsync("_ListToolbar")
+    <div class="table-responsive">
+        <table class="table pt-data-table" id="servicesTable">
+            <thead><tr><th>HİZMET</th><th>SÜRE</th><th>ÜCRET</th><th>İŞLEMLER</th></tr></thead>
+            <tbody>
+                @foreach (var item in Model)
+                {
+                    <tr>
+                        <td><div class="pt-entity"><span class="pt-entity-avatar">⚕️</span><span><strong>@item.Name</strong><small>Hizmet No: @item.Id</small></span></div></td>
+<td><span class="pt-soft-tag">@item.DurationMinutes dakika</span></td>
+<td><strong>@item.Price.ToString("N2") ₺</strong></td>
+<td class="pt-actions-cell">@await Html.PartialAsync("_RowActions", new PatiTakip.ViewModels.RowActionsViewModel { Controller = "Services", Id = item.Id, ShowDetails = false })</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
     </div>
-}
-
-
-<p>Kliniğimizde sunulan hizmetler:</p>
-
-@* Bootstrap ile hizmetleri tablo halinde gösteriyoruz *@
-<table class="table table-striped">
-    <thead>
-        <tr>
-            <th>Hizmet Adı</th>
-            <th>Süre (Dakika)</th>
-            <th>Ücret (TL)</th>
-            <th>İşlemler</th>
-        </tr>
-    </thead>
-
-    <tbody>
-        @* listedeki her hizmet için bir satır olusturuyor *@
-        @foreach (var service in Model)
-        {
-            <tr>
-                <td>@service.Name</td>
-                <td>@service.DurationMinutes</td>
-                <td>@service.Price</td>
-                <td>
-                    @* hizmeti duzenleme sayfasina yonlendiriyoruz *@
-                    <a asp-controller="Services" asp-action="Edit" asp-route-id="@service.Id" class="btn btn-warning btn-sm"> Düzenle </a>
-                    @* hizmeti silme onay sayfasina yonlendiriyoruz *@
-                    <a asp-controller="Services" asp-action="Delete" asp-route-id="@service.Id" class="btn btn-danger btn-sm"> Sil </a>
-                </td>
-
-            </tr>
-        }
-    </tbody>
-</table>
+    @if (!Model.Any()) { <p class="pt-empty-message">Henüz kayıtlı hizmet yok.</p> }
+    <div id="servicesTableEmpty" class="pt-empty-message" hidden>Aramanızla eşleşen kayıt bulunamadı.</div>
+</section>

@@ -5,8 +5,6 @@
     ViewData["Title"] = "Evcil Hayvan Düzenle";
 }
 
-<h2>Evcil Hayvan Düzenle</h2>
-
 <p>Evcil hayvanın bilgilerini değiştirmek için formu düzenleyebilirsiniz.</p>
 
 <form asp-controller="Pets"
@@ -48,6 +46,15 @@
     </div>
 
     @* degisiklikleri kaydetmek icin formu gonderiyoruz *@
+    @* hayvanin sahibi istege bagli olarak secilir *@
+    <div class="mb-3">
+        <label asp-for="PetOwnerId" class="form-label">Hayvan Sahibi</label>
+        <select asp-for="PetOwnerId" asp-items="ViewBag.PetOwners" class="form-select">
+            <option value="">Henüz sahibi seçilmedi</option>
+        </select>
+        <span asp-validation-for="PetOwnerId" class="text-danger"></span>
+    </div>
+
     <button type="submit" class="btn btn-primary">
         Değişiklikleri Kaydet
     </button>

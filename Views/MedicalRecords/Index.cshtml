@@ -1,0 +1,16 @@
+@model List<PatiTakip.Models.MedicalRecord>
+@{ ViewData["Title"] = "Muayene Kayıtları"; }
+<p class="pt-subtitle pt-page-intro">Tamamlanan randevulara ilişkin muayene notlarını görüntüleyin.</p>
+<div class="pt-card pt-list-card">
+    <div class="pt-list-top mb-4"><h2 class="pt-card-title mb-0">🩹 Muayene Geçmişi</h2><span class="pt-soft-tag">@Model.Count kayıt</span></div>
+    <div class="table-responsive"><table class="table pt-data-table"><thead><tr><th>HAYVAN</th><th>MUAYENE TARİHİ</th><th>HEKİM</th><th>NOT</th></tr></thead><tbody>
+    @foreach (var m in Model)
+    {
+        <tr><td><div class="pt-entity"><span class="pt-entity-avatar">🐾</span><strong>@m.Appointment.Pet.Name</strong></div></td>
+            <td>@m.Appointment.AppointmentDate.ToString("dd.MM.yyyy HH:mm")</td>
+            <td>@m.Appointment.Veterinarian.FullName</td>
+            <td class="pt-medical-note">@m.Notes</td></tr>
+    }
+    </tbody></table></div>
+    @if (!Model.Any()) { <p class="pt-empty-message">Henüz muayene kaydı yok.</p> }
+</div>

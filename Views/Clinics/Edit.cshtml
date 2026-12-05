@@ -4,8 +4,6 @@
     ViewData["Title"] = "Klinik Düzenle";
 }
 
-<h2>Klinik Düzenle</h2>
-
 <form asp-action="Edit"
       asp-route-id="@Model.Id"
       method="post">
@@ -29,6 +27,8 @@
         <input asp-for="Phone" class="form-control" />
         <span asp-validation-for="Phone" class="text-danger"></span>
     </div>
+
+    <div class="mb-3"><label asp-for="OpeningHours" class="form-label">Klinik Çalışma Saatleri</label><input asp-for="OpeningHours" class="form-control" placeholder="Pzt-Cuma 09:00-17:00" /></div>
 
     <button type="submit" class="btn btn-success">
         Değişiklikleri Kaydet

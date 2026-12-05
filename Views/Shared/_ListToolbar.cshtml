@@ -1,0 +1,32 @@
+@{
+    var title = ViewData["ListTitle"]?.ToString() ?? "Kayıtlar";
+    var count = ViewData["ListCount"]?.ToString() ?? "0";
+    var countLabel = ViewData["ListCountLabel"]?.ToString() ?? "kayıt";
+    var controller = ViewData["ListController"]?.ToString() ?? "Home";
+    var buttonText = ViewData["ListButtonText"]?.ToString() ?? "Yeni Kayıt Ekle";
+    var searchId = ViewData["ListSearchId"]?.ToString() ?? "listSearch";
+    var searchPlaceholder = ViewData["ListSearchPlaceholder"]?.ToString() ?? "Kayıtlarda ara...";
+    var tableId = ViewData["ListTableId"]?.ToString() ?? "listTable";
+    var showCreate = ViewData["ListShowCreate"]?.ToString() != "False";
+}
+<div class="pt-list-toolbar">
+    <div class="pt-list-top">
+        <div>
+            <h2 class="pt-card-title mb-1">@title</h2>
+            <span class="pt-list-count">Toplam @count @countLabel</span>
+        </div>
+        @if (showCreate)
+        {
+            <a asp-controller="@controller" asp-action="Create" class="btn btn-success pt-add-button">
+                <span aria-hidden="true">+</span> @buttonText
+            </a>
+        }
+    </div>
+    <div class="pt-search-wrap">
+        <span aria-hidden="true" class="pt-search-icon">⌕</span>
+        <input type="search" id="@searchId" data-pt-search="@("#" + tableId)"
+               data-pt-empty="@("#" + tableId + "Empty")"
+               class="form-control pt-search-input" placeholder="@searchPlaceholder"
+               aria-label="@searchPlaceholder" autocomplete="off" />
+    </div>
+</div>
