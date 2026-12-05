@@ -1,0 +1,10 @@
+@model List<PatiTakip.Models.Appointment>
+@{ ViewData["Title"] = "Randevularım"; }
+@if (TempData["Message"] is not null) { <div class="alert alert-success">@TempData["Message"]</div> }
+<div class="pt-card">
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3"><h3 class="pt-card-title mb-0">Randevu Geçmişi</h3><a asp-action="CreateAppointment" class="btn btn-success">+ Randevu Al</a></div>
+    <div class="table-responsive"><table class="table table-hover"><thead><tr><th>Hayvan</th><th>Hizmet</th><th>Hekim</th><th>Tarih</th><th>Durum</th><th></th></tr></thead><tbody>
+    @foreach (var a in Model) { <tr><td>@a.Pet.Name</td><td>@a.Service.Name</td><td>@a.Veterinarian.FullName</td><td>@a.AppointmentDate.ToString("dd.MM.yyyy HH:mm")</td><td><span class="pt-status">@a.Status</span></td><td><a asp-action="AppointmentDetails" asp-route-id="@a.Id" class="btn btn-sm btn-outline-success">Detay</a></td></tr> }
+    </tbody></table></div>
+    @if (!Model.Any()) { <p class="text-muted">Randevunuz bulunmuyor.</p> }
+</div>

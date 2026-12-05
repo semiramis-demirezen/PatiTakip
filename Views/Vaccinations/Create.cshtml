@@ -6,19 +6,24 @@
     ViewData["Title"] = "Aşı Kaydı Ekle";
 }
 
-<h2>Yeni Aşı Kaydı Ekle</h2>
-
 @* formdaki bilgileri controller a gonderiyoruz *@
 <form asp-controller="Vaccinations" asp-action="Create" method="post">
 
     <div asp-validation-summary="ModelOnly" class="text-danger"></div>
 
-    @* hayvan numarasini aliyoruz *@
+    @* kayitli ve erisim izni olan hayvanlari listeliyoruz *@
     <div class="mb-3">
         <label asp-for="PetId" class="form-label"></label>
-        <input asp-for="PetId" class="form-control" data-val-number="Lütfen geçerli bir hayvan numarası giriniz" />
+        <select asp-for="PetId" asp-items="ViewBag.PetOptions" class="form-select">
+            <option value="">Evcil hayvan seçiniz</option>
+        </select>
         <span asp-validation-for="PetId" class="text-danger"></span>
     </div>
+
+    @if (ViewBag.HasPetOptions == false)
+    {
+        <div class="alert alert-warning">Aşı kaydı oluşturabileceğiniz bir evcil hayvan bulunmuyor.</div>
+    }
 
     @* asi adini aliyoruz *@
     <div class="mb-3">
@@ -32,6 +37,7 @@
         <label asp-for="DateAdministered" class="form-label"></label>
         <input asp-for="DateAdministered"
                type="date"
+               max="@(TimeZoneInfo.ConvertTimeFromUtc(DateTime.UtcNow, TimeZoneInfo.FindSystemTimeZoneById("Europe/Istanbul")).ToString("yyyy-MM-dd"))"
                lang="tr-TR"
                class="form-control" />
         <span asp-validation-for="DateAdministered" class="text-danger"></span>

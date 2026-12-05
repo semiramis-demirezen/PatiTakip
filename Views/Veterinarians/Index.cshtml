@@ -1,68 +1,35 @@
-
-@* controllerdan gelen veteriner listesini aliyoruz *@
 @model List<PatiTakip.Models.Veterinarian>
-
 @{
     ViewData["Title"] = "Veteriner Hekimler";
+    ViewData["ListTitle"] = "🩺 Veteriner Kadrosu";
+    ViewData["ListCount"] = Model.Count;
+    ViewData["ListCountLabel"] = "veteriner";
+    ViewData["ListController"] = "Veterinarians";
+    ViewData["ListButtonText"] = "Yeni Veteriner Ekle";
+    ViewData["ListSearchId"] = "veterinariansSearch";
+    ViewData["ListSearchPlaceholder"] = "Veteriner Hekimler içerisinde ara...";
+    ViewData["ListTableId"] = "veterinariansTable";
+    ViewData["ListShowCreate"] = true;
 }
-
-<h2>Veteriner Hekimler</h2>
-
-@* veteriner ekleme sayfasina yonlendiriyoruz *@
-<a asp-controller="Veterinarians"
-   asp-action="Create"
-   class="btn btn-primary mb-3">
-    Yeni Veteriner Ekle
-</a>
-
-@* form gonderildikten sonra gelen mesaji gosteriyoruz *@
-@if (TempData["Message"] != null)
-{
-    <div class="alert alert-info">
-        @TempData["Message"]
+<p class="pt-subtitle pt-page-intro">Veteriner hekim kayıtlarını görüntüleyebilir ve yönetebilirsiniz.</p>
+@if (TempData["Message"] is not null) { <div class="alert alert-info" role="status">@TempData["Message"]</div> }
+<section class="pt-card pt-list-card">
+    @await Html.PartialAsync("_ListToolbar")
+    <div class="table-responsive">
+        <table class="table pt-data-table" id="veterinariansTable">
+            <thead><tr><th>HEKİM</th><th>UZMANLIK</th><th>HESAP</th><th>İŞLEMLER</th></tr></thead>
+            <tbody>
+                @foreach (var item in Model)
+                {
+                    <tr>
+                        <td><div class="pt-entity"><span class="pt-entity-avatar">🩺</span><span><strong>@item.FullName</strong><small>Hekim No: @item.Id</small></span></div></td>
+<td>@item.Specialty</td><td>@(string.IsNullOrWhiteSpace(item.UserId) ? "Hesap atanmamış" : "Bağlı")</td>
+<td class="pt-actions-cell">@await Html.PartialAsync("_RowActions", new PatiTakip.ViewModels.RowActionsViewModel { Controller = "Veterinarians", Id = item.Id, ShowDetails = false })</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
     </div>
-}
-
-<p>Kliniğimizde görev yapan veteriner hekimler:</p>
-
-@* veterinerleri tablo halinde gosteriyoruz *@
-<table class="table table-striped">
-    <thead>
-        <tr>
-            <th>Ad Soyad</th>
-            <th>Uzmanlık Alanı</th>
-            <th>İşlemler</th>
-        </tr>
-    </thead>
-
-    <tbody>
-        @* listedeki her veteriner icin bir satir olusturuyoruz *@
-        @foreach (var veterinarian in Model)
-        {
-            <tr>
-                <td>@veterinarian.FullName</td>
-                <td>@veterinarian.Specialty</td>
-
-                
-                <td>
-                    @* veterineri duzenleme sayfasina yonlendiriyoruz *@
-                    <a asp-controller="Veterinarians"
-                    asp-action="Edit"
-                    asp-route-id="@veterinarian.Id"
-                    class="btn btn-warning btn-sm">
-                        Düzenle
-                    </a>
-
-                    @* veterineri silme onay sayfasina yonlendiriyoruz *@
-                    <a asp-controller="Veterinarians"
-                    asp-action="Delete"
-                    asp-route-id="@veterinarian.Id"
-                    class="btn btn-danger btn-sm">
-                        Sil
-                    </a>
-                </td>
-
-            </tr>
-        }
-    </tbody>
-</table>
+    @if (!Model.Any()) { <p class="pt-empty-message">Henüz kayıtlı veteriner yok.</p> }
+    <div id="veterinariansTableEmpty" class="pt-empty-message" hidden>Aramanızla eşleşen kayıt bulunamadı.</div>
+</section>

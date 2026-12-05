@@ -1,5 +1,6 @@
 namespace PatiTakip.Models;
 
+// hangi veterinerin hangi hizmeti verebildigini tutuyoruz
 public class VeterinarianService
 {
     public int Id { get; set; }

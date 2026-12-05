@@ -1,59 +1,36 @@
 @model List<PatiTakip.Models.Clinic>
-
 @{
     ViewData["Title"] = "Klinikler";
+    ViewData["ListTitle"] = "🏥 Klinik Listesi";
+    ViewData["ListCount"] = Model.Count;
+    ViewData["ListCountLabel"] = "klinik";
+    ViewData["ListController"] = "Clinics";
+    ViewData["ListButtonText"] = "Yeni Klinik Ekle";
+    ViewData["ListSearchId"] = "clinicsSearch";
+    ViewData["ListSearchPlaceholder"] = "Klinikler içerisinde ara...";
+    ViewData["ListTableId"] = "clinicsTable";
+    ViewData["ListShowCreate"] = true;
 }
-
-<h2>Klinikler</h2>
-
-<a asp-action="Create" class="btn btn-primary mb-3">
-    Yeni Klinik Ekle
-</a>
-
-@if (TempData["Message"] != null)
-{
-    <div class="alert alert-info">@TempData["Message"]</div>
-}
-
-<table class="table table-striped">
-    <thead>
-        <tr>
-            <th>Klinik Adı</th>
-            <th>Adres</th>
-            <th>Telefon</th>
-            <th>İşlemler</th>
-        </tr>
-    </thead>
-    <tbody>
-        @if (Model.Count == 0)
-        {
-            <tr>
-                <td colspan="4">Henüz klinik bulunmuyor.</td>
-            </tr>
-        }
-        else
-        {
-            @foreach (var clinic in Model)
-            {
-                <tr>
-                    <td>@clinic.Name</td>
-                    <td>@clinic.Address</td>
-                    <td>@clinic.Phone</td>
-                    <td>
-                        <a asp-action="Edit"
-                           asp-route-id="@clinic.Id"
-                           class="btn btn-warning btn-sm">
-                            Düzenle
-                        </a>
-
-                        <a asp-action="Delete"
-                           asp-route-id="@clinic.Id"
-                           class="btn btn-danger btn-sm">
-                            Sil
-                        </a>
-                    </td>
-                </tr>
-            }
-        }
-    </tbody>
-</table>
+<p class="pt-subtitle pt-page-intro">Klinik kayıtlarını görüntüleyebilir ve yönetebilirsiniz.</p>
+@if (TempData["Message"] is not null) { <div class="alert alert-info" role="status">@TempData["Message"]</div> }
+<section class="pt-card pt-list-card">
+    @await Html.PartialAsync("_ListToolbar")
+    <div class="table-responsive">
+        <table class="table pt-data-table" id="clinicsTable">
+            <thead><tr><th>KLİNİK</th><th>ADRES</th><th>TELEFON</th><th>ÇALIŞMA SAATLERİ</th><th>İŞLEMLER</th></tr></thead>
+            <tbody>
+                @foreach (var item in Model)
+                {
+                    <tr>
+                        <td><div class="pt-entity"><span class="pt-entity-avatar">🏥</span><span><strong>@item.Name</strong><small>Kayıt No: @item.Id</small></span></div></td>
+<td>@item.Address</td><td>@item.Phone</td>
+<td>@(string.IsNullOrWhiteSpace(item.OpeningHours) ? "Belirtilmemiş" : item.OpeningHours)</td>
+<td class="pt-actions-cell">@await Html.PartialAsync("_RowActions", new PatiTakip.ViewModels.RowActionsViewModel { Controller = "Clinics", Id = item.Id, ShowDetails = false })</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+    @if (!Model.Any()) { <p class="pt-empty-message">Henüz kayıtlı klinik yok.</p> }
+    <div id="clinicsTableEmpty" class="pt-empty-message" hidden>Aramanızla eşleşen kayıt bulunamadı.</div>
+</section>

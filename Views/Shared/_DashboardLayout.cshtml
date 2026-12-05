@@ -1,0 +1,108 @@
+@using Microsoft.AspNetCore.Identity
+@{
+    var currentController = ViewContext.RouteData.Values["controller"]?.ToString() ?? "Home";
+    var pageTitle = ViewData["Title"]?.ToString() ?? "Genel Bakış";
+    bool isAdmin = User.IsInRole("Admin");
+    bool isVet = User.IsInRole("Veteriner");
+    bool isMember = User.IsInRole("Uye");
+}
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#123f36" />
+    <title>@pageTitle - PatiTakip</title>
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/patitakip-dashboard.css" asp-append-version="true" />
+</head>
+<body>
+<div class="pt-shell">
+    <aside class="pt-sidebar">
+        <a asp-controller="Home" asp-action="Index" class="pt-brand" style="text-decoration:none">
+            <div class="pt-brand-icon" aria-hidden="true">🐾</div>
+            <div><h2>PatiTakip</h2><p>Veteriner Kliniği Yönetimi</p></div>
+        </a>
+        <button type="button"
+            id="pt-mobile-toggle"
+            class="pt-mobile-toggle"
+            aria-controls="pt-main-nav"
+            aria-expanded="false">
+            ☰ Menü
+        </button>
+        <div class="pt-sidebar-label">MENÜ</div>
+        <nav class="pt-nav" id="pt-main-nav" aria-label="Ana menü">
+            @if (isAdmin)
+            {
+                <a class="@(currentController == "Home" ? "active" : "")" asp-controller="Home" asp-action="Index">🏠 <span>Genel Bakış</span></a>
+                <a class="@(currentController == "Appointments" ? "active" : "")" asp-controller="Appointments" asp-action="Index">📅 <span>Randevular</span></a>
+                <a class="@(currentController == "Pets" ? "active" : "")" asp-controller="Pets" asp-action="Index">🐾 <span>Evcil Hayvanlar</span></a>
+                <a class="@(currentController == "PetOwners" ? "active" : "")" asp-controller="PetOwners" asp-action="Index">👤 <span>Hayvan Sahipleri</span></a>
+                <a class="@(currentController == "Veterinarians" ? "active" : "")" asp-controller="Veterinarians" asp-action="Index">🩺 <span>Veterinerler</span></a>
+                <a class="@(currentController == "Clinics" ? "active" : "")" asp-controller="Clinics" asp-action="Index">🏥 <span>Klinikler</span></a>
+                <a class="@(currentController == "Services" ? "active" : "")" asp-controller="Services" asp-action="Index">⚕️ <span>Hizmetler</span></a>
+                <a class="@(currentController == "VeterinarianServices" ? "active" : "")" asp-controller="VeterinarianServices" asp-action="Index">📋 <span>Hekim Hizmetleri</span></a>
+                <a class="@(currentController == "VeterinarianWorkingHours" ? "active" : "")" asp-controller="VeterinarianWorkingHours" asp-action="Index">🕘 <span>Çalışma Saatleri</span></a>
+                <a class="@(currentController == "Vaccinations" ? "active" : "")" asp-controller="Vaccinations" asp-action="Index">💉 <span>Aşı Kayıtları</span></a>
+                <a class="@(currentController == "MedicalRecords" ? "active" : "")" asp-controller="MedicalRecords" asp-action="Index">🩹 <span>Muayene Kayıtları</span></a>
+                <a class="@(currentController == "AdminUsers" ? "active" : "")" asp-controller="AdminUsers" asp-action="Index">👥 <span>Kullanıcı Yönetimi</span></a>
+            }
+            else if (isVet)
+            {
+                <a class="@(currentController == "VetPortal" ? "active" : "")" asp-controller="VetPortal" asp-action="Index">🩺 <span>Randevularım</span></a>
+                <a class="@(currentController == "Vaccinations" ? "active" : "")" asp-controller="Vaccinations" asp-action="Index">💉 <span>Aşı Kayıtları</span></a>
+            }
+            else if (isMember)
+            {
+                <a class="@(currentController == "MemberPortal" && ViewContext.RouteData.Values["action"]?.ToString() == "Index" ? "active" : "")" asp-controller="MemberPortal" asp-action="Index">🐾 <span>Evcil Hayvanlarım</span></a>
+                <a class="@(currentController == "MemberPortal" && ViewContext.RouteData.Values["action"]?.ToString() == "Appointments" ? "active" : "")" asp-controller="MemberPortal" asp-action="Appointments">📅 <span>Randevularım</span></a>
+                <a asp-controller="MemberPortal" asp-action="CreateAppointment">➕ <span>Randevu Al</span></a>
+            }
+            else
+            {
+                <a class="@(currentController == "Home" ? "active" : "")" asp-controller="Home" asp-action="Index">🏠 <span>Ana Sayfa</span></a>
+                <a class="@(currentController == "Account" && ViewContext.RouteData.Values["action"]?.ToString() == "Login" ? "active" : "")" asp-controller="Account" asp-action="Login">🔑 <span>Giriş Yap</span></a>
+                <a asp-controller="Account" asp-action="Register">🐾 <span>Üye Ol</span></a>
+            }
+        </nav>
+        <div class="pt-sidebar-footer">
+            @if (User.Identity?.IsAuthenticated == true)
+            {
+                <span class="pt-current-user">@User.Identity.Name</span>
+                <form asp-controller="Account" asp-action="Logout" method="post"><button class="pt-logout" type="submit">↪ Çıkış Yap</button></form>
+            }
+            else { <span class="pt-current-user">Veteriner Randevu & Hasta Takibi</span> }
+        </div>
+    </aside>
+    <main class="pt-main">
+        <header class="pt-header">
+            <div><p class="pt-subtitle mb-1">VETERİNER KLİNİĞİ / @pageTitle</p><h1 class="pt-page-title">@pageTitle</h1></div>
+            <div class="pt-header-role">@(isAdmin ? "Admin" : isVet ? "Veteriner" : isMember ? "Üye" : "PatiTakip")</div>
+        </header>
+        @RenderBody()
+    </main>
+</div>
+<script src="~/lib/jquery/dist/jquery.min.js" asp-append-version="true"></script>
+<script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js" asp-append-version="true"></script>
+<script src="~/js/patitakip-dashboard.js" asp-append-version="true"></script>
+@await RenderSectionAsync("Scripts", required: false)
+
+<script>
+    // mobil menuyu acip kapatiyoruz
+    const menuButton = document.getElementById("pt-mobile-toggle");
+    const sidebar = menuButton?.closest(".pt-sidebar");
+
+    if (menuButton && sidebar) {
+        menuButton.addEventListener("click", function () {
+            const isOpen = sidebar.classList.toggle("pt-mobile-open");
+
+            menuButton.setAttribute("aria-expanded", String(isOpen));
+            menuButton.textContent = isOpen ? "✕ Menüyü Kapat" : "☰ Menü";
+        });
+    }
+</script>
+
+<script src="~/js/patitakip-mobile-tables.js" asp-append-version="true"></script>
+</body>
+</html>

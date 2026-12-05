@@ -1,54 +1,35 @@
 @model List<PatiTakip.Models.VeterinarianService>
-
 @{
-    ViewData["Title"] = "Veteriner Hizmetleri";
+    ViewData["Title"] = "Hekim Hizmetleri";
+    ViewData["ListTitle"] = "📋 Hekim–Hizmet Eşleştirmeleri";
+    ViewData["ListCount"] = Model.Count;
+    ViewData["ListCountLabel"] = "eşleştirme";
+    ViewData["ListController"] = "VeterinarianServices";
+    ViewData["ListButtonText"] = "Yeni Eşleştirme";
+    ViewData["ListSearchId"] = "veterinarianservicesSearch";
+    ViewData["ListSearchPlaceholder"] = "Hekim Hizmetleri içerisinde ara...";
+    ViewData["ListTableId"] = "veterinarianservicesTable";
+    ViewData["ListShowCreate"] = true;
 }
-
-<h2>Veteriner Hizmetleri</h2>
-
-<a asp-action="Create" class="btn btn-primary mb-3">
-    Yeni Eşleştirme
-</a>
-
-@if (TempData["Message"] != null)
-{
-    <div class="alert alert-info">@TempData["Message"]</div>
-}
-
-<table class="table table-striped">
-    <thead>
-        <tr>
-            <th>Veteriner</th>
-            <th>Hizmet</th>
-            <th>İşlem</th>
-        </tr>
-    </thead>
-    <tbody>
-        @if (Model.Count == 0)
-        {
-            <tr>
-                <td colspan="3">Henüz eşleştirme bulunmuyor.</td>
-            </tr>
-        }
-        else
-        {
-            @foreach (var record in Model)
-            {
-                <tr>
-                    <td>@record.Veterinarian.FullName</td>
-                    <td>@record.Service.Name</td>
-                    <td>
-                        <form asp-action="Delete"
-                              asp-route-id="@record.Id"
-                              method="post">
-                            <button type="submit"
-                                    class="btn btn-danger btn-sm">
-                                Kaldır
-                            </button>
-                        </form>
-                    </td>
-                </tr>
-            }
-        }
-    </tbody>
-</table>
+<p class="pt-subtitle pt-page-intro">Hekim–hizmet eşleştirmesi kayıtlarını görüntüleyebilir ve yönetebilirsiniz.</p>
+@if (TempData["Message"] is not null) { <div class="alert alert-info" role="status">@TempData["Message"]</div> }
+<section class="pt-card pt-list-card">
+    @await Html.PartialAsync("_ListToolbar")
+    <div class="table-responsive">
+        <table class="table pt-data-table" id="veterinarianservicesTable">
+            <thead><tr><th>VETERİNER</th><th>HİZMET</th><th>SÜRE</th><th>İŞLEMLER</th></tr></thead>
+            <tbody>
+                @foreach (var item in Model)
+                {
+                    <tr>
+                        <td><div class="pt-entity"><span class="pt-entity-avatar">🩺</span><span><strong>@item.Veterinarian.FullName</strong></span></div></td>
+<td>@item.Service.Name</td><td><span class="pt-soft-tag">@item.Service.DurationMinutes dakika</span></td>
+<td class="pt-actions-cell">@await Html.PartialAsync("_RowActions", new PatiTakip.ViewModels.RowActionsViewModel { Controller = "VeterinarianServices", Id = item.Id, ShowDetails = false })</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+    @if (!Model.Any()) { <p class="pt-empty-message">Henüz veteriner–hizmet eşleştirmesi yok.</p> }
+    <div id="veterinarianservicesTableEmpty" class="pt-empty-message" hidden>Aramanızla eşleşen kayıt bulunamadı.</div>
+</section>

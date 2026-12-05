@@ -1,14 +1,19 @@
 using PatiTakip.ViewModels;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.Rendering;
+using Microsoft.EntityFrameworkCore;
 using PatiTakip.Models;
 using PatiTakip.Data;
 
 namespace PatiTakip.Controllers;
 
-// evcil hayvanlarla ilgili sayfa isteklerini yonetir
+// evcil hayvanlarla ilgili sayfa isteklerini yonetir (admin paneli)
 // kullanılan konular: MVC, Controller, Action, Model
+// uyeler kendi hayvanlarini MemberPortal uzerinden yonetir
+[Authorize(Roles = RoleNames.Admin)]
 public class PetsController : Controller
-{    
+{
 
     // veritabanina erismek icin context kullaniyoruz
     private readonly AppDbContext _context;
@@ -22,8 +27,11 @@ public class PetsController : Controller
     // hayvan bilgilerini veritabanindan aliyoruz
     public IActionResult Index()
     {
-        // veritabanindaki hayvanlari listeye aktariyoruz
-        List<Pet> pets = _context.Pets.ToList();
+        // veritabanindaki hayvanlari sahipleriyle birlikte listeye aktariyoruz
+        List<Pet> pets = _context.Pets
+            .Include(p => p.PetOwner)
+            .OrderBy(p => p.Name)
+            .ToList();
 
         // hayvan listesini sayfaya gonderiyoruz
         return View(pets);
@@ -35,6 +43,8 @@ public class PetsController : Controller
     [HttpGet]
     public IActionResult Create()
     {
+        LoadOwners();
+
         return View();
     }
 
@@ -48,6 +58,15 @@ public class PetsController : Controller
     [ValidateAntiForgeryToken]
     public IActionResult Create(PetCreateViewModel model)
     {
+        LoadOwners();
+
+        // secilen sahibin kayitli oldugunu kontrol ediyoruz
+        if (model.PetOwnerId.HasValue &&
+            !_context.PetOwners.Any(o => o.Id == model.PetOwnerId.Value))
+        {
+            ModelState.AddModelError(nameof(model.PetOwnerId), "Seçilen hayvan sahibi bulunamadı.");
+        }
+
         // girilen bilgilerin dogrulugunu kontrol ediyoruz
         if (!ModelState.IsValid)
         {
@@ -61,7 +80,8 @@ public class PetsController : Controller
             Species = model.Species,
             Breed = model.Breed,
             BirthDate = model.BirthDate,
-            Weight = model.Weight
+            Weight = model.Weight,
+            PetOwnerId = model.PetOwnerId
         };
 
         // yeni hayvani veritabanina ekliyoruz
@@ -80,13 +100,15 @@ public class PetsController : Controller
 
 
     //URLden gelen hayvanlarin ID sine gore detay sayfasini aciyoruz
-    
+
 
     // secilen hayvanin bilgilerini veritabanindan aliyoruz
     public IActionResult Details(int id)
     {
         // numarasina gore hayvani buluyoruz
-        Pet? pet = _context.Pets.Find(id);
+        Pet? pet = _context.Pets
+            .Include(p => p.PetOwner)
+            .FirstOrDefault(p => p.Id == id);
 
         // hayvan bulunamazsa 404 hatasi donduruyoruz
         if (pet == null)
@@ -97,35 +119,6 @@ public class PetsController : Controller
         // bulunan hayvani detay sayfasina gonderiyoruz
         return View(pet);
     }
-
-
-    // // ornek hayvan bilgilerini tek yerde tutuyoruz
-    // private List<Pet> GetSamplePets()
-    // {
-    //     List<Pet> pets = new List<Pet>();
-
-    //     pets.Add(new Pet
-    //     {
-    //         Id = 1,
-    //         Name = "Pamuk",
-    //         Species = "Kedi",
-    //         Breed = "Tekir",
-    //         BirthDate = new DateTime(2023, 5, 10),
-    //         Weight = 4.2
-    //     });
-
-    //     pets.Add(new Pet
-    //     {
-    //         Id = 2,
-    //         Name = "Karabaş",
-    //         Species = "Köpek",
-    //         Breed = "Golden Retriever",
-    //         BirthDate = new DateTime(2022, 3, 15),
-    //         Weight = 25.5
-    //     });
-
-    //     return pets;
-    // }
 
 
     // duzenlenecek hayvanin bilgilerini getiriyoruz
@@ -148,8 +141,11 @@ public class PetsController : Controller
             Species = pet.Species,
             Breed = pet.Breed,
             BirthDate = pet.BirthDate,
-            Weight = pet.Weight
+            Weight = pet.Weight,
+            PetOwnerId = pet.PetOwnerId
         };
+
+        LoadOwners();
 
         return View(model);
     }
@@ -168,6 +164,15 @@ public class PetsController : Controller
             return NotFound();
         }
 
+        LoadOwners();
+
+        // secilen sahibin kayitli oldugunu kontrol ediyoruz
+        if (model.PetOwnerId.HasValue &&
+            !_context.PetOwners.Any(o => o.Id == model.PetOwnerId.Value))
+        {
+            ModelState.AddModelError(nameof(model.PetOwnerId), "Seçilen hayvan sahibi bulunamadı.");
+        }
+
         // form bilgilerinin dogrulugunu kontrol ediyoruz
         if (!ModelState.IsValid)
         {
@@ -180,6 +185,7 @@ public class PetsController : Controller
         pet.Breed = model.Breed;
         pet.BirthDate = model.BirthDate;
         pet.Weight = model.Weight;
+        pet.PetOwnerId = model.PetOwnerId;
 
         // degisiklikleri veritabanina kaydediyoruz
         _context.SaveChanges();
@@ -207,7 +213,7 @@ public class PetsController : Controller
         return View(pet);
     }
 
-    
+
     // onaylanan hayvani veritabanindan siliyoruz
     [HttpPost]
     [ValidateAntiForgeryToken]
@@ -226,11 +232,15 @@ public class PetsController : Controller
         bool hasVaccinations = _context.Vaccinations
             .Any(v => v.PetId == id);
 
-        // asi kaydi varsa hayvanin silinmesini engelliyoruz
-        if (hasVaccinations)
+        // hayvanin randevusu olup olmadigini kontrol ediyoruz
+        bool hasAppointments = _context.Appointments
+            .Any(a => a.PetId == id);
+
+        // asi veya randevu kaydi varsa hayvanin silinmesini engelliyoruz
+        if (hasVaccinations || hasAppointments)
         {
             TempData["Message"] =
-                "Bu evcil hayvanın aşı kayıtları bulunduğu için silme işlemi yapılamadı.";
+                "Bu evcil hayvanın aşı veya randevu kayıtları bulunduğu için silme işlemi yapılamadı.";
 
             return RedirectToAction(nameof(Index));
         }
@@ -246,5 +256,17 @@ public class PetsController : Controller
 
         // hayvan listesine geri donuyoruz
         return RedirectToAction(nameof(Index));
+    }
+
+    // hayvan sahibi secim listesini hazirliyoruz
+    private void LoadOwners()
+    {
+        ViewBag.PetOwners = new SelectList(
+            _context.PetOwners
+                .OrderBy(o => o.FullName)
+                .ToList(),
+            "Id",
+            "FullName"
+        );
     }
 }

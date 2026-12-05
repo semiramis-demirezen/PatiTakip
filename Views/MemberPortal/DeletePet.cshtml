@@ -1,0 +1,10 @@
+@model PatiTakip.Models.Pet
+@{ ViewData["Title"] = "Evcil Hayvanı Sil"; }
+<div class="pt-form-card">
+    <div class="alert alert-warning">Bu evcil hayvanı silmek istediğinize emin misiniz?</div>
+    <p><strong>@Model.Name</strong> · @Model.Species · @Model.Breed</p>
+    <form asp-action="DeletePetConfirmed" asp-route-id="@Model.Id" method="post">
+        <button type="submit" class="btn btn-danger">Evet, Sil</button>
+        <a asp-action="Index" class="btn btn-outline-secondary">İptal</a>
+    </form>
+</div>

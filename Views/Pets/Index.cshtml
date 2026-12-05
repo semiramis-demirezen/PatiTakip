@@ -1,59 +1,38 @@
-
-@* controllerdan gelen pet listesini karşılıyoruz *@
 @model List<PatiTakip.Models.Pet>
-
 @{
-    //sayfanın baslıgını belirliyoruz
     ViewData["Title"] = "Evcil Hayvanlar";
+    ViewData["ListTitle"] = "🐾 Kayıtlı Evcil Hayvanlar";
+    ViewData["ListCount"] = Model.Count;
+    ViewData["ListCountLabel"] = "hayvan";
+    ViewData["ListController"] = "Pets";
+    ViewData["ListButtonText"] = "Yeni Evcil Hayvan Ekle";
+    ViewData["ListSearchId"] = "petsSearch";
+    ViewData["ListSearchPlaceholder"] = "Evcil Hayvanlar içerisinde ara...";
+    ViewData["ListTableId"] = "petsTable";
+    ViewData["ListShowCreate"] = true;
 }
-
-<h2>Evcil Hayvanlar</h2>
-
-
-@* H05: Yeni evcil hayvan ekleme formuna geçiş. *@
-<a asp-controller="Pets"
-   asp-action="Create"
-   class="btn btn-primary mb-3">
-    Yeni Evcil Hayvan Ekle
-</a>
-
-
-@* H04: POST işleminden sonra gelen mesajı gösteriyoruz. *@
-@if (TempData["Message"] != null)
-{
-    <div class="alert alert-info">
-        @TempData["Message"]
+<p class="pt-subtitle pt-page-intro">Evcil hayvan kayıtlarını görüntüleyebilir ve yönetebilirsiniz.</p>
+@if (TempData["Message"] is not null) { <div class="alert alert-info" role="status">@TempData["Message"]</div> }
+<section class="pt-card pt-list-card">
+    @await Html.PartialAsync("_ListToolbar")
+    <div class="table-responsive pt-mobile-pets">
+        <table class="table pt-data-table" id="petsTable">
+            <thead><tr><th>HAYVAN</th><th>TÜR / IRK</th><th>DOĞUM</th><th>KİLO</th><th>SAHİBİ</th><th>İŞLEMLER</th></tr></thead>
+            <tbody>
+                @foreach (var item in Model)
+                {
+                    <tr>
+                        <td data-label="HAYVAN"><div class="pt-entity"><span class="pt-entity-avatar" aria-hidden="true">🐾</span><span><strong>@item.Name</strong><small>#@item.Id</small></span></div></td>
+<td data-label="TÜR / IRK"><span class="pt-cell-main">@item.Species</span><small>@item.Breed</small></td>
+<td data-label="DOĞUM">@(item.BirthDate?.ToString("dd.MM.yyyy") ?? "Belirtilmemiş")</td>
+<td data-label="KİLO">@item.Weight kg</td>
+<td data-label="SAHİBİ">@(item.PetOwner?.FullName ?? "Atanmamış")</td>
+<td class="pt-actions-cell" data-label="İŞLEMLER">@await Html.PartialAsync("_RowActions", new PatiTakip.ViewModels.RowActionsViewModel { Controller = "Pets", Id = item.Id, ShowDetails = true })</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
     </div>
-}
-
-
-@* bootstrap ile tablo oluşturuyoruz *@
-<table class="table table-striped">
-    <thead>
-        <tr>
-            <th>Adı</th>
-            <th>Türü</th>
-            <th>Irkı</th>
-            <th>Doğum Tarihi</th>
-            <th>Kilo (kg)</th>
-            <th>İşlemler</th>
-        </tr>
-    </thead>
-
-    <tbody>
-        @* listedeki her hayvan icin bir satır olusturuyoruz *@
-        @foreach (var pet in Model)
-        {
-            <tr>
-                <td>@pet.Name</td>
-                <td>@pet.Species</td>
-                <td>@pet.Breed</td>
-                <td>@(pet.BirthDate?.ToString("dd.MM.yyyy"))</td>
-                <td>@pet.Weight kg</td>
-                <td><a asp-controller="Pets" asp-action="Details" asp-route-id="@pet.Id" class="btn btn-info btn-sm">Detaylari Goruntule</a></td>
-                <td><a asp-action="Edit" asp-route-id="@pet.Id" class="btn btn-warning btn-sm"> Düzenle </a></td>
-                <td><a asp-controller="Pets" asp-action="Delete" asp-route-id="@pet.Id" class="btn btn-danger btn-sm"> Sil </a></td>
-            </tr>
-        }
-    </tbody>
-</table>
+    @if (!Model.Any()) { <p class="pt-empty-message">Henüz kayıtlı evcil hayvan yok.</p> }
+    <div id="petsTableEmpty" class="pt-empty-message" hidden>Aramanızla eşleşen kayıt bulunamadı.</div>
+</section>

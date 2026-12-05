@@ -1,53 +1,63 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
+using PatiTakip.Data;
 using PatiTakip.Models;
-using PatiTakip.Services;
 
 namespace PatiTakip.Controllers;
 
+// klinik tanimlama islemleri (sadece admin)
+[Authorize(Roles = RoleNames.Admin)]
 public class ClinicsController : Controller
 {
-    private readonly IClinicService _clinicService;
+    // veritabani islemleri icin context kullaniyoruz
+    private readonly AppDbContext _context;
 
-    public ClinicsController(IClinicService clinicService)
+    public ClinicsController(AppDbContext context)
     {
-        _clinicService = clinicService;
+        _context = context;
     }
 
     // klinikleri listeliyoruz
-    [HttpGet]
-    public IActionResult Index()
+    public async Task<IActionResult> Index()
     {
-        return View(_clinicService.GetAll());
+        List<Clinic> clinics = await _context.Clinics
+            .OrderBy(c => c.Name)
+            .ToListAsync();
+
+        return View(clinics);
     }
 
     // klinik ekleme formunu aciyoruz
     [HttpGet]
     public IActionResult Create()
     {
-        return View(new Clinic());
+        return View();
     }
 
-    // yeni klinik kaydediyoruz
+    // formdan gelen klinik bilgilerini kaydediyoruz
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public IActionResult Create(Clinic clinic)
+    public async Task<IActionResult> Create([Bind("Name,Address,Phone,OpeningHours")] Clinic clinic)
     {
         if (!ModelState.IsValid)
         {
             return View(clinic);
         }
 
-        _clinicService.Add(clinic);
+        _context.Clinics.Add(clinic);
+        await _context.SaveChangesAsync();
 
-        TempData["Message"] = "Klinik başarıyla eklendi.";
+        TempData["Message"] = "Klinik başarıyla kaydedildi.";
+
         return RedirectToAction(nameof(Index));
     }
 
-    // klinik duzenleme formunu aciyoruz
+    // duzenlenecek klinigi getiriyoruz
     [HttpGet]
-    public IActionResult Edit(int id)
+    public async Task<IActionResult> Edit(int id)
     {
-        Clinic? clinic = _clinicService.GetById(id);
+        Clinic? clinic = await _context.Clinics.FindAsync(id);
 
         if (clinic == null)
         {
@@ -60,27 +70,39 @@ public class ClinicsController : Controller
     // klinik bilgilerini guncelliyoruz
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public IActionResult Edit(int id, Clinic clinic)
+    public async Task<IActionResult> Edit(int id, [Bind("Name,Address,Phone,OpeningHours")] Clinic model)
     {
-        if (!ModelState.IsValid)
-        {
-            return View(clinic);
-        }
+        Clinic? clinic = await _context.Clinics.FindAsync(id);
 
-        if (!_clinicService.Update(id, clinic))
+        if (clinic == null)
         {
             return NotFound();
         }
 
-        TempData["Message"] = "Klinik başarıyla güncellendi.";
+        if (!ModelState.IsValid)
+        {
+            model.Id = id;
+
+            return View(model);
+        }
+
+        clinic.Name = model.Name;
+        clinic.Address = model.Address;
+        clinic.Phone = model.Phone;
+        clinic.OpeningHours = model.OpeningHours;
+
+        await _context.SaveChangesAsync();
+
+        TempData["Message"] = "Klinik bilgileri başarıyla güncellendi.";
+
         return RedirectToAction(nameof(Index));
     }
 
-    // klinik silme sayfasini aciyoruz
+    // silinecek klinigi getiriyoruz
     [HttpGet]
-    public IActionResult Delete(int id)
+    public async Task<IActionResult> Delete(int id)
     {
-        Clinic? clinic = _clinicService.GetById(id);
+        Clinic? clinic = await _context.Clinics.FindAsync(id);
 
         if (clinic == null)
         {
@@ -90,17 +112,23 @@ public class ClinicsController : Controller
         return View(clinic);
     }
 
-    // klinigi veritabanindan siliyoruz
+    // onaylanan klinigi siliyoruz
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public IActionResult DeleteConfirmed(int id)
+    public async Task<IActionResult> DeleteConfirmed(int id)
     {
-        if (!_clinicService.Delete(id))
+        Clinic? clinic = await _context.Clinics.FindAsync(id);
+
+        if (clinic == null)
         {
             return NotFound();
         }
 
+        _context.Clinics.Remove(clinic);
+        await _context.SaveChangesAsync();
+
         TempData["Message"] = "Klinik başarıyla silindi.";
+
         return RedirectToAction(nameof(Index));
     }
 }

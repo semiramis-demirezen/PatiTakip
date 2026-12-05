@@ -1,0 +1,15 @@
+@model PatiTakip.Models.VeterinarianService
+@{ ViewData["Title"] = "Eşleştirmeyi Kaldır"; }
+<div class="pt-form-card pt-confirm-card">
+    <div class="pt-confirm-icon" aria-hidden="true">!</div>
+
+    <p class="pt-subtitle">Bu eşleştirmeyi kaldırmak istediğinize emin misiniz?</p>
+    <dl class="pt-details-list">
+        <div><dt>Veteriner</dt><dd>@Model.Veterinarian.FullName</dd></div>
+        <div><dt>Hizmet</dt><dd>@Model.Service.Name</dd></div>
+    </dl>
+    <form asp-action="DeleteConfirmed" asp-route-id="@Model.Id" method="post" class="pt-form-actions">
+        <button class="btn btn-danger" type="submit">Evet, Kaldır</button>
+        <a asp-action="Index" class="btn btn-outline-secondary">Vazgeç</a>
+    </form>
+</div>

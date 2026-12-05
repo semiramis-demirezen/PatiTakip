@@ -6,8 +6,6 @@
     var vaccinationId = ViewContext.RouteData.Values["id"];
 }
 
-<h2>Aşı Kaydı Düzenle</h2>
-
 <p>Aşı kaydının bilgilerini aşağıdaki formdan güncelleyebilirsiniz.</p>
 
 <form asp-controller="Vaccinations"
@@ -18,12 +16,12 @@
     @* formdaki dogrulama hatalarini gosteriyoruz *@
     <div asp-validation-summary="ModelOnly" class="text-danger"></div>
 
+    @* kaydin hangi hayvana ait oldugunu listeden seciyoruz *@
     <div class="mb-3">
-        <label asp-for="PetId" class="form-label">Hayvan Numarası</label>
-        <input asp-for="PetId"
-               type="number"
-               class="form-control"
-               data-val-number="Lütfen geçerli bir hayvan numarası giriniz." />
+        <label asp-for="PetId" class="form-label"></label>
+        <select asp-for="PetId" asp-items="ViewBag.PetOptions" class="form-select">
+            <option value="">Evcil hayvan seçiniz</option>
+        </select>
         <span asp-validation-for="PetId" class="text-danger"></span>
     </div>
 
@@ -39,6 +37,7 @@
         </label>
         <input asp-for="DateAdministered"
                type="date"
+               max="@(TimeZoneInfo.ConvertTimeFromUtc(DateTime.UtcNow, TimeZoneInfo.FindSystemTimeZoneById("Europe/Istanbul")).ToString("yyyy-MM-dd"))"
                class="form-control" />
         <span asp-validation-for="DateAdministered" class="text-danger"></span>
     </div>

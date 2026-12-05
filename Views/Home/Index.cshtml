@@ -1,19 +1,24 @@
-﻿@{
-    // tarayici sekmesinde gorunecek sayfa basligi
-    ViewData["Title"] = "Ana Sayfa";
-}
-
-@* bootstrap ile ana sayfa icerigini ortalama*@
-<div class="text-center mt-5">
-    <h1 class="display-4">PatiTakip</h1>
-    <p class="lead">
-        Veteriner Klinigi Randevu ve Hasta Takip Sistemi
-    </p>
-
-    <p>
-        Evcil hayvan bilgilerini, randevuları ve muayene kayıtlarını yönetmek için geliştirilen bir web uygulamasıdır.
-    </p>
-
-    @*evcil hayvan listeleme sayfasina yonlendirme*@
-    <a asp-controller="Pets" asp-action="Index" class="btn btn-primary">Evcil Hayvanlari Goruntule</a>
+@{ ViewData["Title"] = "Genel Bakış"; }
+<div class="pt-hero">
+    <div class="row align-items-center"><div class="col-md-9"><h2>Minik dostlar, büyük özen 🐾</h2><p>Randevular, hayvan sahipleri, veterinerler ve sağlık kayıtları tek bir yerde.</p>
+    @if (User.Identity?.IsAuthenticated != true) {
+        <a asp-controller="Account" asp-action="Register" class="btn btn-light mt-3">Üye Ol</a>
+        <a asp-controller="Account" asp-action="Login" class="btn btn-outline-light mt-3">Giriş Yap</a>
+    } else { <a asp-controller="Appointments" asp-action="Index" class="btn btn-light mt-3">Randevuları Gör</a> }
+    </div><div class="col-md-3 text-center" style="font-size:52px">🐶🐱</div></div>
 </div>
+@if (User.IsInRole("Admin")) {
+<div class="pt-stats">
+    <div class="pt-stat"><div class="pt-stat-label">Evcil Hayvanlar</div><div class="pt-stat-value">@ViewData["PetCount"]</div><div class="text-muted small">Kayıtlı hayvan sayısı</div></div>
+    <div class="pt-stat"><div class="pt-stat-label">Randevular</div><div class="pt-stat-value">@ViewData["AppointmentCount"]</div><div class="text-muted small">Toplam randevu</div></div>
+    <div class="pt-stat"><div class="pt-stat-label">Bekleyen Randevular</div><div class="pt-stat-value">@ViewData["PendingCount"]</div><div class="text-muted small">Onay bekleyen talepler</div></div>
+    <div class="pt-stat"><div class="pt-stat-label">Hizmetler</div><div class="pt-stat-value">@ViewData["ServiceCount"]</div><div class="text-muted small">Tanımlı hizmet sayısı</div></div>
+</div>
+<div class="pt-card"><div class="d-flex justify-content-between align-items-center mb-3"><h3 class="pt-card-title mb-0">Yaklaşan Randevular</h3><a asp-controller="Appointments" asp-action="Index" class="btn btn-sm btn-outline-success">Tümünü Gör</a></div><div class="table-responsive"><table class="table"><thead><tr><th>Hayvan</th><th>Veteriner</th><th>Tarih</th><th>Durum</th></tr></thead><tbody>
+@foreach (var a in (List<PatiTakip.Models.Appointment>)ViewBag.UpcomingAppointments) { <tr><td>@a.Pet.Name</td><td>@a.Veterinarian.FullName</td><td>@a.AppointmentDate.ToString("dd.MM.yyyy HH:mm")</td><td><span class="pt-status">@a.Status</span></td></tr> }
+</tbody></table></div></div>
+<div class="pt-card"><h3 class="pt-card-title">Hızlı İşlemler</h3><div class="d-flex flex-wrap gap-2"><a asp-controller="Pets" asp-action="Create" class="btn btn-success">+ Hayvan Ekle</a><a asp-controller="PetOwners" asp-action="Create" class="btn btn-outline-success">+ Sahip Ekle</a><a asp-controller="Appointments" asp-action="Create" class="btn btn-outline-success">+ Randevu Al</a><a asp-controller="AdminUsers" asp-action="Index" class="btn btn-outline-success">Kullanıcı Yönetimi</a></div></div>
+}
+@if (User.Identity?.IsAuthenticated != true) {
+<div class="pt-card"><h3 class="pt-card-title">PatiTakip'e Hoş Geldiniz</h3><p>Üye olarak evcil hayvanlarınızı kaydedin, aşı tarihlerini ve yaklaşan randevularınızı takip edin.</p></div>
+}

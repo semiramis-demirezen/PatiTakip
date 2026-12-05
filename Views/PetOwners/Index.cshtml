@@ -1,86 +1,37 @@
 @model List<PatiTakip.Models.PetOwner>
-
 @{
     ViewData["Title"] = "Hayvan Sahipleri";
+    ViewData["ListTitle"] = "👤 Kayıtlı Hayvan Sahipleri";
+    ViewData["ListCount"] = Model.Count;
+    ViewData["ListCountLabel"] = "hayvan sahibi";
+    ViewData["ListController"] = "PetOwners";
+    ViewData["ListButtonText"] = "Yeni Hayvan sahibi Ekle";
+    ViewData["ListSearchId"] = "petownersSearch";
+    ViewData["ListSearchPlaceholder"] = "Hayvan Sahipleri içerisinde ara...";
+    ViewData["ListTableId"] = "petownersTable";
+    ViewData["ListShowCreate"] = true;
 }
-
-<h2>Hayvan Sahipleri</h2>
-
-<p>Kayıtlı hayvan sahipleri aşağıda listelenmektedir.</p>
-
-@* yeni hayvan sahibi ekleme sayfasina yonlendiriyoruz *@
-<a asp-controller="PetOwners"
-   asp-action="Create"
-   class="btn btn-primary mb-3">
-    Yeni Hayvan Sahibi Ekle
-</a>
-
-@* islem mesajlarini gosteriyoruz *@
-@if (TempData["Message"] != null)
-{
-    <div class="alert alert-info">
-        @TempData["Message"]
-    </div>
-}
-
-@* hayvan sahiplerini tablo halinde gosteriyoruz *@
-<div class="table-responsive">
-    <table class="table table-striped align-middle">
-        <thead>
-            <tr>
-                <th>Ad Soyad</th>
-                <th>Telefon</th>
-                <th>E-posta</th>
-                <th>Hayvan Sayısı</th>
-                <th>İşlemler</th>
-            </tr>
-        </thead>
-
-        <tbody>
-            @if (Model.Count == 0)
-            {
-                <tr>
-                    <td colspan="5" class="text-center">
-                        Henüz hayvan sahibi bulunmuyor.
-                    </td>
-                </tr>
-            }
-            else
-            {
-                @foreach (var owner in Model)
+<p class="pt-subtitle pt-page-intro">Hayvan sahibi kayıtlarını görüntüleyebilir ve yönetebilirsiniz.</p>
+@if (TempData["Message"] is not null) { <div class="alert alert-info" role="status">@TempData["Message"]</div> }
+<section class="pt-card pt-list-card">
+    @await Html.PartialAsync("_ListToolbar")
+    <div class="table-responsive">
+        <table class="table pt-data-table" id="petownersTable">
+            <thead><tr><th>HAYVAN SAHİBİ</th><th>TELEFON</th><th>E-POSTA</th><th>HAYVAN SAYISI</th><th>İŞLEMLER</th></tr></thead>
+            <tbody>
+                @foreach (var item in Model)
                 {
                     <tr>
-                        <td>@owner.FullName</td>
-
-                        <td>@owner.Phone</td>
-
-                        <td>
-                            @(string.IsNullOrWhiteSpace(owner.Email)
-                                ? "Belirtilmemiş"
-                                : owner.Email)
-                        </td>
-
-                        @* sahip oldugu hayvan sayisini gosteriyoruz *@
-                        <td>@owner.Pets.Count</td>
-
-                        <td>
-                            <a asp-controller="PetOwners"
-                               asp-action="Edit"
-                               asp-route-id="@owner.Id"
-                               class="btn btn-warning btn-sm">
-                                Düzenle
-                            </a>
-
-                            <a asp-controller="PetOwners"
-                               asp-action="Delete"
-                               asp-route-id="@owner.Id"
-                               class="btn btn-danger btn-sm">
-                                Sil
-                            </a>
-                        </td>
+                        <td><div class="pt-entity"><span class="pt-entity-avatar" aria-hidden="true">👤</span><span><strong>@item.FullName</strong><small>Kayıt No: @item.Id</small></span></div></td>
+<td>@item.Phone</td>
+<td>@(string.IsNullOrWhiteSpace(item.Email) ? "Belirtilmemiş" : item.Email)</td>
+<td><span class="pt-soft-tag">@item.Pets.Count hayvan</span></td>
+<td class="pt-actions-cell">@await Html.PartialAsync("_RowActions", new PatiTakip.ViewModels.RowActionsViewModel { Controller = "PetOwners", Id = item.Id, ShowDetails = false })</td>
                     </tr>
                 }
-            }
-        </tbody>
-    </table>
-</div>
+            </tbody>
+        </table>
+    </div>
+    @if (!Model.Any()) { <p class="pt-empty-message">Henüz kayıtlı hayvan sahibi yok.</p> }
+    <div id="petownersTableEmpty" class="pt-empty-message" hidden>Aramanızla eşleşen kayıt bulunamadı.</div>
+</section>

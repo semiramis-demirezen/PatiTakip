@@ -1,0 +1,41 @@
+@model List<PatiTakip.Models.Appointment>
+@{ ViewData["Title"] = "Veteriner Panelim"; }
+<p class="pt-subtitle pt-page-intro">Yalnızca size atanmış randevuları ve tamamladığınız muayeneleri yönetin.</p>
+@if (TempData["Message"] is not null) { <div class="alert alert-info" role="status">@TempData["Message"]</div> }
+<div class="pt-card pt-list-card">
+    <div class="pt-list-top mb-4"><div><h2 class="pt-card-title mb-1">🩺 Bana Atanan Randevular</h2><span class="pt-list-count">Toplam @Model.Count randevu</span></div>
+        <a asp-action="Vaccinations" class="btn btn-outline-success">Hastalarımın Aşıları</a></div>
+    <div class="table-responsive">
+        <table class="table pt-data-table"><thead><tr><th>HAYVAN</th><th>HİZMET</th><th>TARİH</th><th>DURUM</th><th>İŞLEMLER</th></tr></thead><tbody>
+        @foreach (var a in Model)
+        {
+            <tr>
+                <td><div class="pt-entity"><span class="pt-entity-avatar">🐾</span><span><strong>@a.Pet.Name</strong><small>@a.Pet.Species</small></span></div></td>
+                <td>@a.Service.Name</td>
+                <td>@a.AppointmentDate.ToString("dd.MM.yyyy HH:mm")</td>
+                <td><span class="pt-state @(a.Status == "Bekliyor" ? "pt-state-wait" : a.Status == "Reddedildi" ? "pt-state-bad" : "pt-state-good")">@a.Status</span></td>
+                <td class="pt-actions-cell">
+                    <div class="pt-row-actions">
+                        @if (a.Status == "Bekliyor")
+                        {
+                            <form asp-action="Status" asp-route-id="@a.Id" method="post"><input type="hidden" name="status" value="Onaylandı" /><button type="submit" class="pt-action pt-action-confirm">✓ Onayla</button></form>
+                            <form asp-action="Status" asp-route-id="@a.Id" method="post"><input type="hidden" name="status" value="Reddedildi" /><button type="submit" class="pt-action pt-action-delete">× Reddet</button></form>
+                        }
+                        else if (a.Status == "Onaylandı")
+                        {
+                            <form asp-action="Status" asp-route-id="@a.Id" method="post"><input type="hidden" name="status" value="Tamamlandı" /><button type="submit" class="pt-action pt-action-confirm">✓ Tamamla</button></form>
+                        }
+                        else if (a.Status == "Tamamlandı")
+                        {
+                            <a asp-action="Note" asp-route-id="@a.Id" class="pt-action pt-action-edit">✎ Muayene Notu</a>
+                        }
+                        else
+                        { <span class="text-muted small">İşlem yok</span> }
+                    </div>
+                </td>
+            </tr>
+        }
+        </tbody></table>
+    </div>
+    @if (!Model.Any()) { <p class="pt-empty-message">Henüz size atanmış bir randevu yok.</p> }
+</div>

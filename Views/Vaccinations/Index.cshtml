@@ -1,60 +1,36 @@
-
-@* controllerdan gelen asi kayitlarini aliyoruz *@
 @model List<PatiTakip.Models.Vaccination>
-
 @{
     ViewData["Title"] = "Aşı Kayıtları";
+    ViewData["ListTitle"] = "💉 Aşı Takvimi";
+    ViewData["ListCount"] = Model.Count;
+    ViewData["ListCountLabel"] = "aşı kaydı";
+    ViewData["ListController"] = "Vaccinations";
+    ViewData["ListButtonText"] = "Yeni Aşı Ekle";
+    ViewData["ListSearchId"] = "vaccinationsSearch";
+    ViewData["ListSearchPlaceholder"] = "Aşı Kayıtları içerisinde ara...";
+    ViewData["ListTableId"] = "vaccinationsTable";
+    ViewData["ListShowCreate"] = true;
 }
-
-<h2>Aşı Kayıtları</h2>
-
-@* asi ekleme sayfasina yonlendiriyoruz *@
-<a asp-controller="Vaccinations"
-   asp-action="Create"
-   class="btn btn-primary mb-3">
-    Yeni Aşı Kaydı Ekle
-</a>
-
-
-@* formdan gelen bilgilendirme mesajini gosteriyoruz *@
-@if (TempData["Message"] != null)
-{
-    <div class="alert alert-info">
-        @TempData["Message"]
+<p class="pt-subtitle pt-page-intro">Aşı kayıtlarını görüntüleyebilir ve yönetebilirsiniz.</p>
+@if (TempData["Message"] is not null) { <div class="alert alert-info" role="status">@TempData["Message"]</div> }
+<section class="pt-card pt-list-card">
+    @await Html.PartialAsync("_ListToolbar")
+    <div class="table-responsive">
+        <table class="table pt-data-table" id="vaccinationsTable">
+            <thead><tr><th>HAYVAN</th><th>AŞI</th><th>YAPILDIĞI TARİH</th><th>SONRAKİ DOZ</th><th>İŞLEMLER</th></tr></thead>
+            <tbody>
+                @foreach (var item in Model)
+                {
+                    <tr>
+                        <td><div class="pt-entity"><span class="pt-entity-avatar">🐾</span><span><strong>@(item.Pet?.Name ?? "Hayvan #" + item.PetId)</strong><small>Hayvan No: @item.PetId</small></span></div></td>
+<td>@item.VaccineName</td><td>@item.DateAdministered.ToString("dd.MM.yyyy")</td>
+<td><span class="pt-soft-tag">@item.NextDoseDate.ToString("dd.MM.yyyy")</span></td>
+<td class="pt-actions-cell">@await Html.PartialAsync("_RowActions", new PatiTakip.ViewModels.RowActionsViewModel { Controller = "Vaccinations", Id = item.Id, ShowDetails = false })</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
     </div>
-}
-
-
-<p>Evcil hayvanların aşı geçmişi ve sonraki aşı tarihleri</p>
-
-@* asi kayitlarini tablo halinde gosteriyoruz *@
-<table class="table table-striped">
-    <thead>
-        <tr>
-            <th>Hayvan Numarası</th>
-            <th>Aşı Adı</th>
-            <th>Yapıldığı Tarih</th>
-            <th>Sonraki Doz Tarihi</th>
-            <th>İşlemler</th>
-        </tr>
-    </thead>
-
-    <tbody>
-        @* listedeki her asi kaydi icin bir satir olusturuyoruz *@
-        @foreach (var vaccination in Model)
-        {
-            <tr>
-                <td>@vaccination.PetId</td>
-                <td>@vaccination.VaccineName</td>
-                <td>@(vaccination.DateAdministered.ToString("dd.MM.yyyy"))</td>
-                <td>@(vaccination.NextDoseDate.ToString("dd.MM.yyyy"))</td>
-                <td>
-                @* asi kaydini duzenleme sayfasina yonlendiriyoruz *@
-                    <a asp-controller="Vaccinations" asp-action="Edit" asp-route-id="@vaccination.Id" class="btn btn-warning btn-sm">Düzenle</a>
-                @*asi kaydini silme onay sayfasina yonlendiriyoruz*@
-                    <a asp-controller="Vaccinations" asp-action="Delete" asp-route-id="@vaccination.Id" class="btn btn-danger btn-sm">Sil</a>
-                </td>
-            </tr>
-        }
-    </tbody>
-</table>
+    @if (!Model.Any()) { <p class="pt-empty-message">Henüz aşı kaydı yok.</p> }
+    <div id="vaccinationsTableEmpty" class="pt-empty-message" hidden>Aramanızla eşleşen kayıt bulunamadı.</div>
+</section>

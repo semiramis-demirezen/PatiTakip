@@ -1,124 +1,61 @@
-
-@* controllerdan gelen randevu listesini aliyoruz *@
 @model List<PatiTakip.Models.Appointment>
-
 @{
     ViewData["Title"] = "Randevular";
+    ViewData["ListTitle"] = "📅 Randevu Yönetimi";
+    ViewData["ListCount"] = Model.Count;
+    ViewData["ListCountLabel"] = "randevu";
+    ViewData["ListController"] = "Appointments";
+    ViewData["ListButtonText"] = "Yeni Randevu Oluştur";
+    ViewData["ListSearchId"] = "appointmentsSearch";
+    ViewData["ListSearchPlaceholder"] = "Hayvan, veteriner, hizmet veya durum ara...";
+    ViewData["ListTableId"] = "appointmentsTable";
 }
-
-<h2>Randevular</h2>
-
-@* yeni randevu sayfasina yonlendiriyoruz *@
-<a asp-controller="Appointments"
-   asp-action="Create"
-   class="btn btn-primary mb-3">
-    Yeni Randevu Oluştur
-</a>
-
-@* islem sonrasinda gelen mesaji gosteriyoruz *@
-@if (TempData["Message"] != null)
-{
-    <div class="alert alert-info">
-        @TempData["Message"]
-    </div>
-}
-
-<p>Kliniğimizde oluşturulan randevular:</p>
-
-@* kucuk ekranlarda tablonun kaydirilmasini sagliyoruz *@
-<div class="table-responsive">
-    <table class="table table-striped align-middle">
-        <thead>
-            <tr>
-                <th>Oluşturan Kişi</th>
-                <th>Hayvan</th>
-                <th>Veteriner Hekim</th>
-                <th>Hizmet</th>
-                <th>Başlangıç</th>
-                <th>Bitiş</th>
-                <th>Durum</th>
-                <th>İşlemler</th>
-            </tr>
-        </thead>
-
-        <tbody>
-            @* kayit yoksa bilgilendirme mesaji gosteriyoruz *@
-            @if (Model.Count == 0)
+<p class="pt-subtitle pt-page-intro">Randevu durumlarını yönetin, uygun saatleri ve hizmet sürelerini takip edin.</p>
+@if (TempData["Message"] is not null) { <div class="alert alert-info" role="status">@TempData["Message"]</div> }
+<section class="pt-card pt-list-card">
+    @await Html.PartialAsync("_ListToolbar")
+    <div class="table-responsive">
+        <table class="table pt-data-table" id="appointmentsTable">
+            <thead><tr><th>HAYVAN / SAHİP</th><th>HEKİM / HİZMET</th><th>TARİH & SAAT</th><th>SÜRE / ÜCRET</th><th>DURUM</th><th>İŞLEMLER</th></tr></thead>
+            <tbody>
+            @foreach (var item in Model)
             {
                 <tr>
-                    <td colspan="8" class="text-center">
-                        Henüz randevu bulunmuyor.
+                    <td><div class="pt-entity"><span class="pt-entity-avatar">🐾</span><span><strong>@item.Pet.Name</strong><small>@(item.Pet.PetOwner?.FullName ?? item.CreatedByName ?? "Sahibi belirtilmemiş")</small></span></div></td>
+                    <td><span class="pt-cell-main">@item.Service.Name</span><small>@item.Veterinarian.FullName</small></td>
+                    <td><span class="pt-cell-main">@item.AppointmentDate.ToString("dd.MM.yyyy")</span><small>@item.AppointmentDate.ToString("HH:mm") – @item.AppointmentDate.AddMinutes(item.Service.DurationMinutes).ToString("HH:mm")</small></td>
+                    <td><span class="pt-cell-main">@item.Service.DurationMinutes dk</span><small>@item.Service.Price.ToString("N2") ₺</small></td>
+                    <td><span class="pt-state @(item.Status == "Bekliyor" ? "pt-state-wait" : item.Status == "Onaylandı" || item.Status == "Tamamlandı" ? "pt-state-good" : "pt-state-bad")">@item.Status</span></td>
+                    <td class="pt-actions-cell">
+                        <div class="pt-action-stack">
+                            @await Html.PartialAsync("_RowActions", new PatiTakip.ViewModels.RowActionsViewModel { Controller = "Appointments", Id = item.Id })
+                            @if (item.Status == "Bekliyor")
+                            {
+                                <div class="pt-row-actions">
+                                    <form asp-action="ChangeStatus" asp-route-id="@item.Id" method="post">
+                                        <input name="status" type="hidden" value="Onaylandı" />
+                                        <button type="submit" class="pt-action pt-action-confirm">✓ Onayla</button>
+                                    </form>
+                                    <form asp-action="ChangeStatus" asp-route-id="@item.Id" method="post">
+                                        <input name="status" type="hidden" value="Reddedildi" />
+                                        <button type="submit" class="pt-action pt-action-delete">× Reddet</button>
+                                    </form>
+                                </div>
+                            }
+                            else if (item.Status == "Onaylandı")
+                            {
+                                <form asp-action="ChangeStatus" asp-route-id="@item.Id" method="post">
+                                    <input name="status" type="hidden" value="Tamamlandı" />
+                                    <button class="pt-action pt-action-confirm" type="submit">✓ Tamamla</button>
+                                </form>
+                            }
+                        </div>
                     </td>
                 </tr>
             }
-            else
-            {
-                @* kayitli randevulari tabloya ekliyoruz *@
-                @foreach (var appointment in Model)
-                {
-                    <tr>
-                        @* olusturan kisi bilgisi yoksa mesaj gosteriyoruz *@
-                        <td>
-                            @(string.IsNullOrWhiteSpace(appointment.CreatedByName)
-                                ? "Belirtilmemiş"
-                                : appointment.CreatedByName)
-                        </td>
-
-                        @* randevuya ait isimleri gosteriyoruz *@
-                        <td>@appointment.Pet.Name</td>
-                        <td>@appointment.Veterinarian.FullName</td>
-                        <td>@appointment.Service.Name</td>
-
-                        @* randevunun baslangic zamanini gosteriyoruz *@
-                        <td>
-                            @(appointment.AppointmentDate.ToString("dd.MM.yyyy HH:mm"))
-                        </td>
-
-                        @* hizmet suresine gore bitis zamanini hesapliyoruz *@
-                        <td>
-                            @(appointment.AppointmentDate
-                                .AddMinutes(appointment.Service.DurationMinutes)
-                                .ToString("dd.MM.yyyy HH:mm"))
-                        </td>
-
-                        <td>@appointment.Status</td>
-
-                        @* randevu duzenleme sayfasina yonlendiriyoruz *@
-                        <td>
-                            <a asp-controller="Appointments" asp-action="Edit"  asp-route-id="@appointment.Id" class="btn btn-warning btn-sm"> Düzenle </a>
-                            @* onaylanmamis randevular icin onay butonu gosteriyoruz *@
-                            @if (appointment.Status != "Onaylandı")
-                            {
-                                <form asp-controller="Appointments"
-                                    asp-action="ChangeStatus"
-                                    asp-route-id="@appointment.Id"
-                                    method="post"
-                                    class="d-inline">
-                                    <input type="hidden"
-                                        name="status"
-                                        value="Onaylandı" />
-                                    <button type="submit" class="btn btn-success btn-sm"> Onayla</button>
-                                </form>
-                            }
-                            @* reddedilmis randevular icin ret butonu gosteriyoruz *@
-                            @if(appointment.Status != "Reddedildi")
-                            {
-                                <form asp-controller="Appointments" 
-                                    asp-action="ChangeStatus"
-                                    asp-route-id="@appointment.Id"
-                                    method="post"
-                                    class="d-inline">
-                                    <input type="hidden" 
-                                        name="status" 
-                                        value="Reddedildi"/>
-                                    <button type="submit" class="btn btn-danger btn-sm">Reddet</button>
-                                </form>
-                            }
-                            <a asp-controller="Appointments" asp-action="Delete" asp-route-id="@appointment.Id" class="btn btn-danger btn-sm"> Sil </a>
-                        </td>
-                    </tr>
-                }
-            }
-        </tbody>
-    </table>
-</div>
+            </tbody>
+        </table>
+    </div>
+    @if (!Model.Any()) { <p class="pt-empty-message">Henüz randevu bulunmuyor.</p> }
+    <div id="appointmentsTableEmpty" class="pt-empty-message" hidden>Aramanızla eşleşen randevu bulunamadı.</div>
+</section>

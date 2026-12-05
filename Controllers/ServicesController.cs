@@ -1,10 +1,13 @@
 using PatiTakip.ViewModels;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using PatiTakip.Models;
 using PatiTakip.Data;
 
 namespace PatiTakip.Controllers;
 
+// hizmet yonetimi sadece admin tarafindan yapilir
+[Authorize(Roles = RoleNames.Admin)]
 public class ServicesController : Controller
 {
 
@@ -17,7 +20,7 @@ public class ServicesController : Controller
         _context = context;
     }
 
-    
+
     // hizmetleri veritabanindan listeliyoruz
     public IActionResult Index()
     {
@@ -50,6 +53,14 @@ public class ServicesController : Controller
         }
 
         // form bilgileriyle yeni hizmet olusturuyoruz
+        // eksik alanlari kontrol ediyoruz
+        if (!model.DurationMinutes.HasValue ||
+            !model.Price.HasValue)
+        {
+            ModelState.AddModelError(string.Empty, "Lutfen zorunlu alanlari doldurunuz.");
+            return View(model);
+        }
+
         Service service = new Service
         {
             Name = model.Name,
@@ -117,6 +128,14 @@ public class ServicesController : Controller
         }
 
         // mevcut hizmetin bilgilerini guncelliyoruz
+        // eksik alanlari kontrol ediyoruz
+        if (!model.DurationMinutes.HasValue ||
+            !model.Price.HasValue)
+        {
+            ModelState.AddModelError(string.Empty, "Lutfen zorunlu alanlari doldurunuz.");
+            return View(model);
+        }
+
         service.Name = model.Name;
         service.DurationMinutes = model.DurationMinutes.Value;
         service.Price = model.Price.Value;
@@ -163,6 +182,18 @@ public class ServicesController : Controller
             return NotFound();
         }
 
+        // randevusu veya veteriner eslestirmesi olan hizmetin silinmesini engelliyoruz
+        bool isUsed = _context.Appointments.Any(a => a.ServiceId == id) ||
+                      _context.VeterinarianServices.Any(vs => vs.ServiceId == id);
+
+        if (isUsed)
+        {
+            TempData["Message"] =
+                "Bu hizmet randevularda veya veteriner eşleştirmelerinde kullanıldığı için silinemedi.";
+
+            return RedirectToAction(nameof(Index));
+        }
+
         // hizmeti silinmek uzere isaretliyoruz
         _context.Services.Remove(service);
 
@@ -176,7 +207,7 @@ public class ServicesController : Controller
         return RedirectToAction(nameof(Index));
     }
 
-   
+
 
 
 }

@@ -32,10 +32,8 @@ public class Pet
     [Range(0.1, 200, ErrorMessage = "Kilo 0.1 ile 200 arasında olmalıdır.")]
     public double? Weight { get; set; }
 
-    // evcil hayvanin sahibinin numarasini tutuyoruz
+    // evcil hayvanin sahibi (istege bagli)
     public int? PetOwnerId { get; set; }
 
-    // evcil hayvanin sahibiyle olan iliskisini tutuyoruz
     public PetOwner? PetOwner { get; set; }
-
 }

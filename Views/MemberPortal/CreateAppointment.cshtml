@@ -1,0 +1,84 @@
+@model PatiTakip.ViewModels.AppointmentCreateViewModel
+@{ ViewData["Title"] = "Randevu Oluştur"; }
+<div class="pt-form-card">
+<form asp-action="CreateAppointment" method="post">
+    <div asp-validation-summary="All" class="text-danger mb-3"></div>
+    <div class="mb-3"><label asp-for="PetId" class="form-label">Evcil Hayvanım</label><select asp-for="PetId" asp-items="ViewBag.Pets" class="form-select"><option value="">Hayvan seçin</option></select><span asp-validation-for="PetId" class="text-danger"></span></div>
+    <div class="mb-3"><label asp-for="ServiceId" class="form-label">Hizmet</label><select asp-for="ServiceId" asp-items="ViewBag.Services" class="form-select"><option value="">Hizmet seçin</option></select><span asp-validation-for="ServiceId" class="text-danger"></span></div>
+    <div class="mb-3"><label asp-for="VeterinarianId" class="form-label">Veteriner Hekim</label><select asp-for="VeterinarianId" asp-items="ViewBag.Veterinarians" class="form-select"><option value="">Önce hizmet seçin</option></select><span asp-validation-for="VeterinarianId" class="text-danger"></span></div>
+    <div class="mb-3 p-3 border rounded" style="background:#f4faf7">
+        <label for="slotDate" class="form-label">Uygun saatleri gör (REST API)</label>
+        <input type="date" id="slotDate" class="form-control mb-2" />
+        <div class="text-muted small mb-2">Önce hizmeti ve bu hizmeti veren veterineri, sonra tarihi seçin. Bir saate tıklayınca randevu saati otomatik dolar.</div>
+        <div id="slotResult"></div>
+    </div>
+    <div class="mb-3"><label asp-for="AppointmentDate" class="form-label">Tarih ve Saat</label><input asp-for="AppointmentDate" type="datetime-local" class="form-control" /><span asp-validation-for="AppointmentDate" class="text-danger"></span></div>
+    <div class="mb-3"><label asp-for="CreatedByName" class="form-label">Ad Soyad</label><input asp-for="CreatedByName" class="form-control" /><span asp-validation-for="CreatedByName" class="text-danger"></span></div>
+    <button type="submit" class="btn btn-success">Talep Oluştur</button> <a asp-action="Appointments" class="btn btn-outline-secondary">İptal</a>
+</form>
+</div>
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script src="~/js/appointment-veterinarian-filter.js" asp-append-version="true"></script>
+    <script>
+        $(function () {
+            var pairs = @Html.Raw(System.Text.Json.JsonSerializer.Serialize((object)ViewBag.ServiceVeterinarianPairs));
+            var apiUrl = '@Url.Content("~/api/veterinarians/available")';
+            var requestNumber = 0;
+
+            function loadSlots() {
+                var serviceId = $('#ServiceId').val();
+                var vetId = $('#VeterinarianId').val();
+                var date = $('#slotDate').val();
+                var $result = $('#slotResult').empty();
+                var requestId = ++requestNumber;
+
+                if (!serviceId || !date) { return; }
+                if (!vetId) {
+                    $result.append($('<div class="text-muted small">').text('Uygun saatleri görmek için veteriner seçin.'));
+                    return;
+                }
+
+                $.getJSON(apiUrl, { serviceId: serviceId, date: date })
+                    .done(function (vets) {
+                        if (requestId !== requestNumber) { return; }
+                        var selectedVet = vets.find(function (vet) {
+                            return String(vet.veterinarianId) === String(vetId);
+                        });
+                        if (!selectedVet || !selectedVet.times || !selectedVet.times.length) {
+                            $result.append($('<div class="text-danger small">').text('Bu veteriner için seçilen tarihte uygun saat bulunamadı.'));
+                            return;
+                        }
+
+                        var $row = $('<div class="mb-2">');
+                        $row.append($('<strong>').text(selectedVet.veterinarianName + ' için uygun saatler '));
+                        $.each(selectedVet.times, function (i, time) {
+                            $('<button type="button" class="btn btn-outline-success btn-sm me-1 mb-1">')
+                                .text(time)
+                                .on('click', function () {
+                                    $('#AppointmentDate').val(selectedVet.date + 'T' + time);
+                                })
+                                .appendTo($row);
+                        });
+                        $result.append($row);
+                    })
+                    .fail(function () {
+                        if (requestId !== requestNumber) { return; }
+                        $result.append($('<div class="text-danger small">').text('Uygun saatler alınamadı.'));
+                    });
+            }
+
+            window.initAppointmentVeterinarianFilter(pairs, function () {
+                $('#AppointmentDate').val('');
+                loadSlots();
+            });
+
+            $('#VeterinarianId, #slotDate').on('change', function () {
+                $('#AppointmentDate').val('');
+                loadSlots();
+            });
+
+            loadSlots();
+        });
+    </script>
+}

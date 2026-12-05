@@ -5,8 +5,6 @@
     var appointmentId = ViewContext.RouteData.Values["id"];
 }
 
-<h2>Randevu Düzenle</h2>
-
 <p>Randevu bilgilerini aşağıdaki formdan güncelleyebilirsiniz.</p>
 
 @* guncellenen randevu bilgilerini controller a gonderiyoruz *@
@@ -51,22 +49,6 @@
               class="text-danger"></span>
     </div>
 
-    @* kayitli veterinerler arasindan secim yapiyoruz *@
-    <div class="mb-3">
-        <label asp-for="VeterinarianId" class="form-label">
-            Veteriner Hekim
-        </label>
-
-        <select asp-for="VeterinarianId"
-                asp-items="ViewBag.Veterinarians"
-                class="form-select">
-            <option value="">Veteriner hekim seçiniz</option>
-        </select>
-
-        <span asp-validation-for="VeterinarianId"
-              class="text-danger"></span>
-    </div>
-
     @* kayitli hizmetler arasindan secim yapiyoruz *@
     <div class="mb-3">
         <label asp-for="ServiceId" class="form-label">
@@ -80,6 +62,22 @@
         </select>
 
         <span asp-validation-for="ServiceId"
+              class="text-danger"></span>
+    </div>
+
+    @* kayitli veterinerler arasindan secim yapiyoruz *@
+    <div class="mb-3">
+        <label asp-for="VeterinarianId" class="form-label">
+            Veteriner Hekim
+        </label>
+
+        <select asp-for="VeterinarianId"
+                asp-items="ViewBag.Veterinarians"
+                class="form-select">
+            <option value="">Önce hizmet seçiniz</option>
+        </select>
+
+        <span asp-validation-for="VeterinarianId"
               class="text-danger"></span>
     </div>
 
@@ -110,4 +108,13 @@
 
 @section Scripts {
     <partial name="_ValidationScriptsPartial" />
+    <script src="~/js/appointment-veterinarian-filter.js" asp-append-version="true"></script>
+    <script>
+        $(function () {
+            var pairs = @Html.Raw(System.Text.Json.JsonSerializer.Serialize((object)ViewBag.ServiceVeterinarianPairs));
+            window.initAppointmentVeterinarianFilter(pairs, function () {
+                $('#AppointmentDate').val('');
+            });
+        });
+    </script>
 }

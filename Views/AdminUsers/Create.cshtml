@@ -1,0 +1,14 @@
+@model PatiTakip.ViewModels.AdminUserCreateViewModel
+@{ ViewData["Title"] = "Kullanıcı Ekle"; }
+<div class="pt-form-card"><p class="pt-subtitle">Veteriner hesabı için sistemde tanımlı hekimi seçin.</p><form asp-action="Create" method="post"><div asp-validation-summary="All" class="text-danger"></div>
+<div class="mb-3"><label asp-for="FullName" class="form-label">Ad Soyad</label><input asp-for="FullName" class="form-control" /><span asp-validation-for="FullName" class="text-danger"></span></div>
+<div class="mb-3"><label asp-for="Phone" class="form-label">Telefon</label><input asp-for="Phone" class="form-control" /><span asp-validation-for="Phone" class="text-danger"></span></div>
+<div class="mb-3"><label asp-for="Email" class="form-label">E-posta</label><input asp-for="Email" class="form-control" /><span asp-validation-for="Email" class="text-danger"></span></div>
+<div class="mb-3"><label asp-for="Password" class="form-label">Şifre</label><input asp-for="Password" class="form-control" /><span asp-validation-for="Password" class="text-danger"></span></div>
+<div class="mb-3"><label asp-for="Role" class="form-label">Rol</label><select asp-for="Role" class="form-select"><option value="Veteriner">Veteriner</option><option value="Uye">Üye</option></select></div>
+<div class="mb-3"><label asp-for="VeterinarianId" class="form-label">Veteriner Hekim (Veteriner rolü için)</label><select asp-for="VeterinarianId" asp-items="ViewBag.Veterinarians" class="form-select"><option value="">Hekim seçin</option></select></div>
+<button class="btn btn-success" type="submit">Hesap Oluştur</button></form></div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}
