@@ -1,13 +1,13 @@
 # PatiTakip - Veteriner Kliniği Randevu ve Hasta Takip Sistemi
 
-**Öğrenci Numarası:** B241200027  
-**Ad Soyad:** Semiramis Demirezen  
-**Ders Grubu:** A Grubu  
+**Öğrenci Numarası:** B241200027
+**Ad Soyad:** Semiramis Demirezen
+**Ders Grubu:** A Grubu
 **GitHub:** https://github.com/semiramis-demirezen/PatiTakip
 
 ---
 
-## 1. Projeyi Tanıtma
+## 1. Projenin amacı
 
 PatiTakip, veteriner klinikleri için geliştirdiğim bir **randevu ve hasta takip sistemidir**. Web Programlama dersi (2026-2027 Güz) proje ödevi olarak ASP.NET Core MVC ile geliştirildi.
 
@@ -24,7 +24,7 @@ Sistem şunları yönetir:
 | Rol | Yapabildikleri |
 |---|---|
 | **Admin** | Tüm varlıklar için CRUD (klinik, hizmet, veteriner, hayvan sahibi, evcil hayvan, aşı, randevu, çalışma saati), randevu onay/ret, kullanıcı (veteriner/üye) hesabı oluşturma, muayene kayıtlarını görme, raporlar (REST API) |
-| **Veteriner** | Yalnızca kendisine atanan randevuları görür; onaylar/reddeder/tamamlar, tamamlanan randevuya muayene notu girer, randevusu olduğu hayvanların aşı kayıtlarını yönetir |
+| **Veteriner** | Yalnızca kendisine atanan randevuları görür. Randevuları onaylar, reddeder veya tamamlar. Tamamlanan randevuya muayene notu girer ve randevusu olduğu hayvanların aşı kayıtlarını yönetir |
 | **Üye (hayvan sahibi)** | Kayıt olur, birden fazla evcil hayvan ekler/düzenler, hekim ve hizmet seçerek randevu alır, hayvanlarının aşı takvimini ve muayene notlarını görür |
 
 ### Kullanılan Teknolojiler
@@ -37,7 +37,7 @@ Sistem şunları yönetir:
 
 ### Mimari
 
-Tüm iş kuralları **servis katmanında** (`Services/`) tek yerde yazılmıştır. MVC sayfaları, REST API ve MCP araçları aynı servisleri kullanır.
+Randevu kuralları servis katmanında uygulanır. MVC sayfaları, REST API ve MCP araçları aynı servisleri kullanır.
 
 | Servis | Görevi |
 |---|---|
@@ -48,7 +48,7 @@ Tüm iş kuralları **servis katmanında** (`Services/`) tek yerde yazılmışt�
 
 ### Yetkilendirme (Authorization)
 
-- Her controller `[Authorize(Roles = ...)]` ile korunur.
+- Yönetim ekranlarında rol kontrolü uygulanır. Klinik liste ve detay API uçları herkese açıktır.
 - Üye, adres çubuğunda `id` değiştirerek başka bir üyenin hayvanını veya randevusunu **göremez**: sorgular her zaman `AccessService` üzerinden kullanıcıya göre filtrelenir ve başkasına ait kayıt için `404` döner.
 - Veteriner yalnızca kendisine atanan randevulara işlem yapabilir.
 
@@ -142,37 +142,26 @@ erDiagram
 - Randevu durumları: `Bekliyor` → `Onaylandı` / `Reddedildi` → `Tamamlandı`
 - Randevu detayları (hizmet, süre, ücret, hekim, hayvan, tarih/saat) `Appointment` ilişkileri üzerinden saklanır.
 - Kimlik tabloları (`AspNetUsers`, `AspNetRoles`, ...) ASP.NET Core Identity tarafından oluşturulur.
-- `PetOwner.UserId` ve `Veterinarian.UserId` alanları Identity kullanıcılarıyla uygulama düzeyinde eşleştirilir; bu alanlarda açık foreign key tanımı bulunmaz.
+- `PetOwner.UserId` ve `Veterinarian.UserId` alanları Identity kullanıcılarıyla uygulama düzeyinde eşleştirilir. Bu alanlarda açık foreign key tanımı bulunmaz.
 - `Clinic` bağımsız bir tanımlama tablosudur. Bu sürümde klinik mesai kontrolü tek klinik senaryosuna göre uygulanmıştır.
 
 ---
 
 ## 3. Ekran Görüntüleri
 
-**Admin - Genel Bakış**
 
-> Bu bölümdeki ekran görüntülerini Codespaces üzerinde test ederek `docs/screenshots/` klasörüne ekleyin. Önceden var olmayan görüntüler doğrulanmış çıktı olarak gösterilmez.
+### Genel Bakış
+![Genel Bakış](docs/screenshots/genel-bakis.png)
 
-<!--
-Ekran görüntülerini docs/screenshots/ klasörüne ekledikten sonra aşağıdaki satırların başındaki yorumu kaldırın:
+### Admin Paneli
+![Admin Paneli](docs/screenshots/admin.png)
 
-**Giriş ve Üye Ol**
-![Giriş](docs/screenshots/giris.png)
-![Üye Ol](docs/screenshots/uye-ol.png)
+### Üye Paneli
+![Üye Paneli](docs/screenshots/uye.png)
 
-**Admin - Randevular, Veterinerler, Hizmetler, Kullanıcı Yönetimi**
-![Randevular](docs/screenshots/admin-randevular.png)
-![Kullanıcı Yönetimi](docs/screenshots/admin-kullanicilar.png)
+### Veteriner Paneli
+![Veteriner Paneli](docs/screenshots/veteriner.png)
 
-**Veteriner Paneli - Randevu onayı ve muayene notu**
-![Veteriner Paneli](docs/screenshots/veteriner-paneli.png)
-
-**Üye Paneli - Hayvanlarım, Randevu Al (uygun saatler), Sağlık Dosyası**
-![Üye Paneli](docs/screenshots/uye-paneli.png)
-![Randevu Al](docs/screenshots/uye-randevu-al.png)
--->
-
----
 
 ## 4. REST API
 
@@ -189,7 +178,7 @@ Content-Type: application/json
 { "email": "[ADMIN_EMAIL]", "password": "[SUNUM_SIFRESI]" }
 ```
 
-Cevapta `access_token` döner. Sonraki isteklerde `Authorization: Bearer <access_token>` başlığı gönderilir.
+Cevapta `accessToken` döner. Sonraki isteklerde `Authorization: Bearer <access_token>` başlığı gönderilir.
 
 ### Uç noktalar
 
@@ -199,6 +188,8 @@ Cevapta `access_token` döner. Sonraki isteklerde `Authorization: Bearer <access
 | GET | `/api/veterinarians?specialty=` | Tüm veteriner hekimler (uzmanlığa göre filtre) | Giriş yapmış | 200 |
 | GET | `/api/veterinarians/{id}` | Tek veteriner | Giriş yapmış | 200, 404 |
 | GET | `/api/veterinarians/available?serviceId=&date=` | Belirli tarihte, seçilen hizmet için uygun hekim ve saatler | Giriş yapmış | 200, 400, 404 |
+| GET | `/api/clinics` | Klinik listesi | Herkes | 200 |
+| GET | `/api/clinics/{id}` | Klinik detayı | Herkes | 200, 404 |
 | GET | `/api/services` | Hizmetler (süre, ücret) | Giriş yapmış | 200 |
 | GET | `/api/pets` | Kullanıcının görebildiği evcil hayvanlar | Giriş yapmış | 200 |
 | GET | `/api/pets/{id}/vaccinations` | Hayvanın aşı geçmişi ve yaklaşan aşıları | Hayvanın sahibi / veteriner / admin | 200, 404 |
@@ -218,14 +209,14 @@ Authorization: Bearer <access_token>
 [
   {
     "veterinarianId": 1,
-    "veterinarianName": "Dr. Elif Kaya",
+    "veterinarianName": "Dr. Semiramis Demirezen",
     "specialty": "Küçük Hayvan",
     "date": "2026-12-07",
     "times": ["09:00", "09:15", "09:30", "09:45", "10:00"]
   },
   {
     "veterinarianId": 2,
-    "veterinarianName": "Dr. Mert Aydın",
+    "veterinarianName": "Dr. Vahide Erdoğan",
     "specialty": "Cerrahi",
     "date": "2026-12-07",
     "times": ["09:00", "09:15", "09:30"]
@@ -255,12 +246,16 @@ Authorization: Bearer <access_token>
 
 ![REST API JSON Yanıtı](docs/screenshots/rest-api.png)
 
-## 5. MCP (Model Context Protocol) Sunucusu
+## 5. Yapay zekâ asistanlarıyla entegrasyon (MCP)
+
+Bir kullanıcı “Pamuk’un bir sonraki aşısı ne zaman?” diye sorduğunda MCP destekli bir asistan, `asi_takvimi` aracına hayvanın adını gönderebilir. PatiTakip kullanıcının erişebildiği kayıtları sorgular ve kayıtlı doz tarihini döndürür. Tarih veritabanındaki aşı kaydından gelir.
+
+Asistan aynı bağlantı üzerinden hizmetleri, uygun saatleri ve randevuları sorgulayabilir. Üye adına randevu oluşturulduğunda sistem önce hekimin çalışma saatlerini ve mevcut randevularını kontrol eder. Uygun talepler “Bekliyor” durumunda kaydedilir. Onay kararını veteriner veya yönetici verir.
 
 Uygulama, `ModelContextProtocol.AspNetCore` paketiyle bir MCP sunucusu içerir. Adres: **`/mcp`** (Streamable HTTP).
 
 - Uç **yetkilendirme ile korunur**: geçerli bir Bearer token gerekir.
-- Araçlar token'daki kullanıcıya göre çalışır; **yalnızca ilgili kullanıcının verisini** döndürür (üye yalnızca kendi hayvanlarını ve randevularını görür).
+- Araçlar token'daki kullanıcıya göre çalışır. **yalnızca ilgili kullanıcının verisini** döndürür (üye yalnızca kendi hayvanlarını ve randevularını görür).
 - Araçlar MVC sayfaları ve REST API ile **aynı servis katmanını** kullanır.
 
 ### Araçlar
@@ -279,7 +274,7 @@ Uygulama, `ModelContextProtocol.AspNetCore` paketiyle bir MCP sunucusu içerir. 
 2. Token alın (örnek üye hesabıyla):
 
    ```bash
-   curl -X POST http://localhost:5042/api/auth/token -H "Content-Type: application/json" -d '{"email":"uye@ornek.com","password":"sifre123"}'
+   curl -X POST http://localhost:5042/api/auth/token -H "Content-Type: application/json" -d '{"email":"uye@gmail.com","password":"<demo-parolası>"}'
    ```
 3. Inspector'ı başlatın: `npx @modelcontextprotocol/inspector`
 4. Transport: **Streamable HTTP**, URL: `http://localhost:5042/mcp`
@@ -299,7 +294,7 @@ VS Code için örnek `.vscode/mcp.json`:
 }
 ```
 
-### MCP Inspector – Araç Listesi
+### MCP araç listesi
 
 Aşağıdaki ekran görüntülerinde MCP sunucusunun sunduğu beş araç gösterilmektedir.
 
@@ -309,79 +304,56 @@ Aşağıdaki ekran görüntülerinde MCP sunucusunun sunduğu beş araç göster
 
 ---
 
-## 6. Kurulum ve Çalıştırma
 
-Gereksinimler: **.NET 10 SDK**, `dotnet-ef` aracı (`dotnet tool install --global dotnet-ef`).
+### MCP istemcisinden yaptığım çağrılar
+
+MCP Inspector üzerinden üye hesabıyla iki aracı çağırdım. `asi_takvimi` Pamuk’un bir sonraki karma aşı tarihini 07.06.2027 olarak döndürdü. `randevularim` çıktısında Pamuk’un muayenesi onaylanmış, Karabaş’ın aşı randevusu ise beklemedeydi.
+
+![MCP Inspector ile Pamuk’un aşı takvimi ve üyenin randevuları](docs/screenshots/mcp-cagrilari.png)
+
+Bu testte MCP araçlarını doğrudan çağırdım. Uygulamanın içinde çalışan bir dil modeli bulunmuyor.
+
+## 6. Yerel demo kurulumu
+
+.NET 10 SDK ve dotnet-ef 10 gerekir. Ubuntu'da proje dizininde çalıştırın. Araç kurulu değilse önce `dotnet tool install --global dotnet-ef --version "10.*"` komutunu kullanın.
 
 ```bash
-dotnet restore
-dotnet ef database update
-dotnet run --launch-profile http
+export PATH="$PATH:$HOME/.dotnet/tools"
+export ASPNETCORE_ENVIRONMENT=Development
+export ConnectionStrings__DefaultConnection="Data Source=$PWD/patitakip-demo.db"
+export PatiTakip__SeedDemoData=true
+export SeedAdmin__Email="B241200027@sakarya.edu.tr"
+read -rsp "Ödevde belirtilen yönetici parolası: " SeedAdmin__Password
+echo
+read -rsp "Dört demo hesabı için yerel parola (en az 6 karakter): " DemoAccounts__Password
+echo
+export SeedAdmin__Password DemoAccounts__Password
+dotnet restore && dotnet ef database update --connection "$ConnectionStrings__DefaultConnection" && dotnet run --launch-profile http
 ```
 
-Uygulama `http://localhost:5042` adresinde açılır. Hazır betikler: `scripts/setup.ps1` (Windows) ve `scripts/setup.sh`.
+Tarayıcıda http://localhost:5042 adresini açın. Sadece yerel test için boş bir demo veritabanı kullanın. Mevcut hesapların parolaları yeniden başlatmada değişmez. Dört demo hesabından yalnızca bir kısmı varsa kalanlar otomatik oluşturulmaz.
 
-Uygulama başlangıçta rol ve örnek veri hazırlama işlemlerini yapar. Admin hesabının oluşturulması için `SeedAdmin__Email` ve `SeedAdmin__Password` ortam değişkenlerinin ayarlanması gerekir.
-
-| Rol | E-posta | Şifre |
+| Hesap | Rol | Örnek kayıt |
 |---|---|---|
-| Admin | `SeedAdmin__Email` ile ayarlanır | `SeedAdmin__Password` ile ayarlanır |
+| veteriner@gmail.com | Veteriner | Dr. Semiramis Demirezen |
+| veteriner2@gmail.com | Veteriner | Dr. Vahide Erdoğan |
+| uye@gmail.com | Üye | Nurbaki Demirezen, Pamuk ve Karabaş |
+| uye2@gmail.com | Üye | Nurullah Demirezen, Fındık, Köpük ve Minnoş |
 
-- Veteriner hesabı: Admin → **Kullanıcı Yönetimi** → *Kullanıcı Ekle* (rol: Veteriner, hekim seçilir).
-- Üye hesabı: **Üye Ol** sayfasından kayıt olunur.
-- Veritabanı SQLite (`patitakip.db`) dosyasıdır; bağlantı dizesinde parola yoktur. Yerel dosyalar (`*.db`, `appsettings.Development.json`) `.gitignore` ile depo dışında tutulur.
+Yeni bir terminalde aynı kayıtları açmak için proje dizininde şu komutu kullanın.
 
----
+```bash
+ConnectionStrings__DefaultConnection="Data Source=$PWD/patitakip-demo.db" dotnet run --launch-profile http
+```
 
-## 7. Geliştirme Süreci
+Yerel veritabanını, parolaları ve erişim belirteçlerini Git'e eklemeyin. MCP örneğindeki parola yer tutucusunu yerel demo parolasıyla değiştirin. Müsaitlik sorgusunda gelecekteki bir iş gününü seçin.
 
-Proje; modeller → veritabanı ve migration → CRUD ekranları → randevu kuralları (çalışma saati ve çakışma kontrolü) → Identity ve roller → servis katmanı → REST API → MCP sunucusu sırasıyla, düzenli commit'lerle geliştirildi.
+## 7. Geliştirme ve kontrol
 
+Önce modelleri ve veritabanını, ardından yönetim ekranlarını ve randevu kurallarını geliştirdim. Üye ve veteriner panellerinde kullanıcıya göre filtreleme ekledim. REST ve MCP üzerinden aynı randevu servisine erişilebiliyor.
 
----
+İki üye hesabıyla ayrı ayrı oturum açarak hayvan listelerini karşılaştırın. Diğer üyeye ait bir kaydın adresini açmayı deneyin. İkinci veterinerin randevularına ilk veteriner hesabıyla işlem yapılamadığını kontrol edin. Aynı hekime çakışan iki randevu talebi göndererek ikinci talebin reddedildiğini doğrulayın.
 
----
+## 8. Yapay Zekâ Kullanımı
 
-## 8. Test ve Teslim Durumu
-
-### Doğrulanan işlemler
-
-- ASP.NET Core projesi başarıyla derlendi.
-- Admin, Veteriner ve Üye ekranları tarayıcıda test edildi.
-- Randevu oluşturma, onaylama, reddetme ve tamamlama işlemleri denendi.
-- Randevu saati çakışması kontrol edildi.
-- Veteriner çalışma saatleri için hatalı saat aralıkları engellendi.
-- Aşı kayıtları ve muayene notlarının üye panelinde görüntülenmesi test edildi.
-- REST API için yetkili ve yetkisiz istekler denendi.
-- MCP Inspector ile beş araç çağrıldı.
-- MCP üzerinden randevu oluşturma ve çakışma engelleme test edildi.
-- Farklı kullanıcıya ait hayvan bilgisine erişim engellendi.
-- Yönetim tablolarının mobil kart görünümü test edildi.
-
-### Teslim öncesi yapılacaklar
-
-- Gerçek ekran görüntülerini `docs/screenshots/` klasörüne eklemek.
-- REST API ve MCP Inspector test kanıtlarını eklemek.
-- Kurulum açıklamalarını temiz bir veritabanında doğrulamak.
-- Deneme sürümünü GitHub deposuna güvenli şekilde aktarmak.
-- Ödevin teslim dosyalarını ve commit geçmişini kontrol etmek.
-
-### Güvenlik notu
-
-Admin hesabı bilgileri kaynak kodda tutulmamalıdır.
-`SeedAdmin__Email` ve `SeedAdmin__Password` ortam değişkenleri
-kullanılmalıdır. Demo şifreleri gerçek ortamlarda kullanılmamalıdır.
-
-## 9. Uygulama Ekran Görüntüleri
-
-### Genel Bakış
-![Genel Bakış](docs/screenshots/genel-bakis.png)
-
-### Admin Paneli
-![Admin Paneli](docs/screenshots/admin.png)
-
-### Üye Paneli
-![Üye Paneli](docs/screenshots/uye.png)
-
-### Veteriner Paneli
-![Veteriner Paneli](docs/screenshots/veteriner.png)
+Bazı kodları hazırlarken ve düzenlerken, hataları çözerken, MCP çağrılarını test ederken ve bu raporu düzenlerken ChatGPT’den destek aldım. Değişiklikleri VS Code’da uyguladım ve farklı kullanıcı rolleriyle test ettim.

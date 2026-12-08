@@ -1,5 +1,5 @@
 using Microsoft.AspNetCore.Mvc;
-using PatiTakip.DTOs;
+using PatiTakip.Dtos;
 using PatiTakip.Services;
 
 namespace PatiTakip.Controllers.Api;

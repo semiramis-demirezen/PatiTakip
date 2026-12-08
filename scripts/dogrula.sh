@@ -8,7 +8,7 @@ for file in Views/Account/Login.cshtml Views/Account/Register.cshtml Views/Share
 done
 if command -v node >/dev/null 2>&1; then
   node --check wwwroot/js/patitakip-dashboard.js
-  node --check wwwroot/js/site.js
+  for file in wwwroot/js/*.js; do node --check "$file"; done
 fi
 echo '--- .NET restore ve build ---'
 dotnet restore

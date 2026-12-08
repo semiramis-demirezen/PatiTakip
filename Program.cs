@@ -66,6 +66,7 @@ builder.Services.AddScoped<IAccessService, AccessService>();
 builder.Services.AddScoped<IAppointmentService, AppointmentService>();
 builder.Services.AddScoped<IVaccinationService, VaccinationService>();
 builder.Services.AddScoped<IReportService, ReportService>();
+builder.Services.AddScoped<IClinicService, ClinicService>();
 
 // MCP sunucusu: yapay zeka asistanlarinin cagirabilecegi araclar
 builder.Services.AddMcpServer()

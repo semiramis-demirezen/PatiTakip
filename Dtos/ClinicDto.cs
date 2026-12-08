@@ -1,4 +1,4 @@
-namespace PatiTakip.DTOs;
+namespace PatiTakip.Dtos;
 
 // api ile disariya gonderilecek klinik bilgileri
 public class ClinicDto

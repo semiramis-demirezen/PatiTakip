@@ -11,4 +11,4 @@ if dotnet ef --version >/dev/null 2>&1; then
 else
   echo 'dotnet ef kurulu degil: dotnet tool install --global dotnet-ef'
 fi
-echo 'Sonraki adimlar: KURULUM_VE_TEST.md'
+echo 'Sonraki adimlar: README.md'
