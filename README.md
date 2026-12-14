@@ -30,7 +30,7 @@ Sistem şunları yönetir:
 ### Kullanılan Teknolojiler
 
 - ASP.NET Core MVC (.NET 10), C#
-- Entity Framework Core (Code First, Migration), LINQ, SQLite
+- Entity Framework Core 10.0.16 (Code First, Migration), LINQ, SQLite
 - ASP.NET Core Identity (rol bazlı yetkilendirme) ve Bearer token (API / MCP)
 - ModelContextProtocol.AspNetCore (resmî MCP C# SDK)
 - Bootstrap 5, HTML5, CSS3, JavaScript, jQuery (jQuery Validation ile istemci tarafı doğrulama)
@@ -41,10 +41,11 @@ Randevu kuralları servis katmanında uygulanır. MVC sayfaları, REST API ve MC
 
 | Servis | Görevi |
 |---|---|
-| `AppointmentService` | Müsait saat hesabı, mesai ve çakışma kontrolü (hizmet süresi dahil), randevu oluşturma/güncelleme, durum geçişleri |
+| `AppointmentService` | Müsait saat hesabı, mesai ve çakışma kontrolü, randevu oluşturma/güncelleme ve durum geçişleri |
 | `VaccinationService` | Bir evcil hayvanın geçmiş ve yaklaşan aşıları |
 | `ReportService` | Hizmet türüne göre randevu sayısı ve ciro |
-| `AccessService` | Kullanıcının hangi hayvan ve randevuları görebileceği (yetkilendirme) |
+| `AccessService` | Kullanıcının hangi hayvan ve randevuları görebileceği |
+| `ClinicService` | Kliniklerin alfabetik olarak listelenmesi ve ID numarasına göre getirilmesi |
 
 ### Yetkilendirme (Authorization)
 
@@ -94,7 +95,7 @@ API uçları hem oturum çerezini (tarayıcı) hem de Bearer token'ı kabul eder
 POST /api/auth/token
 Content-Type: application/json
 
-{ "email": "[ADMIN_EMAIL]", "password": "[SUNUM_SIFRESI]" }
+{ "email": "uye@gmail.com", "password": "demo123" }
 ```
 
 Cevapta `accessToken` döner. Sonraki isteklerde `Authorization: Bearer <access_token>` başlığı gönderilir.
@@ -193,7 +194,7 @@ Uygulama, `ModelContextProtocol.AspNetCore` paketiyle bir MCP sunucusu içerir. 
 2. Token alın (örnek üye hesabıyla):
 
    ```bash
-   curl -X POST http://localhost:5042/api/auth/token -H "Content-Type: application/json" -d '{"email":"uye@gmail.com","password":"<demo-parolası>"}'
+   curl -X POST http://localhost:5042/api/auth/token -H "Content-Type: application/json" -d '{"email":"uye@gmail.com","password":"demo123"}'
    ```
 3. Inspector'ı başlatın: `npx @modelcontextprotocol/inspector`
 4. Transport: **Streamable HTTP**, URL: `http://localhost:5042/mcp`
@@ -232,40 +233,77 @@ MCP Inspector üzerinden üye hesabıyla iki aracı çağırdım. `asi_takvimi` 
 
 Bu testte MCP araçlarını doğrudan çağırdım. Uygulamanın içinde çalışan bir dil modeli bulunmuyor.
 
-## 6. Yerel demo kurulumu
+## 6. Kurulum ve Demo Hesapları
 
-.NET 10 SDK ve dotnet-ef 10 gerekir. Ubuntu'da proje dizininde çalıştırın. Araç kurulu değilse önce `dotnet tool install --global dotnet-ef --version "10.*"` komutunu kullanın.
+Projeyi çalıştırmak için .NET 10 SDK gereklidir. GitHub üzerinden proje indirildikten sonra terminalde proje dizini açılmalıdır.
+
+### Windows (PowerShell)
+
+```powershell
+$env:ASPNETCORE_ENVIRONMENT="Development"
+$env:ConnectionStrings__DefaultConnection="Data Source=patitakip.db"
+$env:PatiTakip__SeedDemoData="true"
+$env:SeedAdmin__Email="B241200027@sakarya.edu.tr"
+$env:SeedAdmin__Password="sau"
+$env:DemoAccounts__Password="demo123"
+
+dotnet restore
+dotnet run --launch-profile http
+```
+
+### Linux (Ubuntu)
 
 ```bash
-export PATH="$PATH:$HOME/.dotnet/tools"
 export ASPNETCORE_ENVIRONMENT=Development
-export ConnectionStrings__DefaultConnection="Data Source=$PWD/patitakip-demo.db"
+export ConnectionStrings__DefaultConnection="Data Source=patitakip.db"
 export PatiTakip__SeedDemoData=true
 export SeedAdmin__Email="B241200027@sakarya.edu.tr"
-read -rsp "Ödevde belirtilen yönetici parolası: " SeedAdmin__Password
-echo
-read -rsp "Dört demo hesabı için yerel parola (en az 6 karakter): " DemoAccounts__Password
-echo
-export SeedAdmin__Password DemoAccounts__Password
-dotnet restore && dotnet ef database update --connection "$ConnectionStrings__DefaultConnection" && dotnet run --launch-profile http
+export SeedAdmin__Password="sau"
+export DemoAccounts__Password="demo123"
+
+dotnet restore
+dotnet run --launch-profile http
 ```
 
-Tarayıcıda http://localhost:5042 adresini açın. Sadece yerel test için boş bir demo veritabanı kullanın. Mevcut hesapların parolaları yeniden başlatmada değişmez. Dört demo hesabından yalnızca bir kısmı varsa kalanlar otomatik oluşturulmaz.
+Geliştirme ortamında ilk çalıştırmada SQLite veritabanı ve gerekli tablolar migration işlemleriyle oluşturulur. DbSeeder sınıfı kullanıcı rollerini, yönetici hesabını ve örnek kayıtları hazırlar.
 
-| Hesap | Rol | Örnek kayıt |
+Uygulama adresi: http://localhost:5042
+
+Uygulamanın erişilebilir olması için terminalde çalışıyor olması gerekir.
+
+### Demo Hesapları
+
+| E-posta | Rol | Parola |
 |---|---|---|
-| veteriner@gmail.com | Veteriner | Dr. Semiramis Demirezen |
-| veteriner2@gmail.com | Veteriner | Dr. Vahide Erdoğan |
-| uye@gmail.com | Üye | Nurbaki Demirezen, Pamuk ve Karabaş |
-| uye2@gmail.com | Üye | Nurullah Demirezen, Fındık, Köpük ve Minnoş |
+| B241200027@sakarya.edu.tr | Admin | sau |
+| veteriner@gmail.com | Veteriner | demo123 |
+| veteriner2@gmail.com | Veteriner | demo123 |
+| uye@gmail.com | Üye | demo123 |
+| uye2@gmail.com | Üye | demo123 |
 
-Yeni bir terminalde aynı kayıtları açmak için proje dizininde şu komutu kullanın.
+### Örnek Kayıtlar
+
+| Hesap | Örnek kayıt |
+|---|---|
+| veteriner@gmail.com | Dr. Semiramis Demirezen |
+| veteriner2@gmail.com | Dr. Vahide Erdoğan |
+| uye@gmail.com | Nurbaki Demirezen, Pamuk ve Karabaş |
+| uye2@gmail.com | Nurullah Demirezen, Fındık, Köpük ve Minnoş |
+
+### Sonraki Çalıştırmalar
+
+İlk kurulum tamamlandıktan sonra proje dizininde aşağıdaki komutun çalıştırılması yeterlidir.
 
 ```bash
-ConnectionStrings__DefaultConnection="Data Source=$PWD/patitakip-demo.db" dotnet run --launch-profile http
+dotnet run --launch-profile http
 ```
 
-Yerel veritabanını, parolaları ve erişim belirteçlerini Git'e eklemeyin. MCP örneğindeki parola yer tutucusunu yerel demo parolasıyla değiştirin. Müsaitlik sorgusunda gelecekteki bir iş gününü seçin.
+Kullanıcı hesapları ve kayıtlar SQLite veritabanında saklanır. Aynı veritabanı kullanıldığı sürece yeniden hesap oluşturulması gerekmez.
+
+İlk kurulumun boş bir yerel veritabanıyla yapılması önerilir. Mevcut demo hesaplarının parolaları değiştirilmez ve demo hesaplarından yalnızca bir kısmı mevcutsa eksik hesaplar otomatik oluşturulmaz.
+
+Belirtilen parolalar yalnızca yerel demo ortamı içindir. Gerçek kullanıcı parolaları, yerel veritabanı, API anahtarları ve erişim belirteçleri GitHub deposuna eklenmemelidir.
+---
 
 ## 7. Geliştirme ve kontrol
 

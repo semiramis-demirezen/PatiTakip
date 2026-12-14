@@ -103,12 +103,22 @@ app.MapControllers();
 app.MapControllerRoute(
     name: "default",
     pattern: "{controller=Home}/{action=Index}/{id?}");
-    // .WithStaticAssets();
 
-// roller ve admin hesabi; ornek veriler sadece acikca etkinlestirildiyse
+
+// gelistirme ortaminda veritabanini hazirliyoruz
 using (var scope = app.Services.CreateScope())
 {
-    await DbSeeder.SeedAsync(scope.ServiceProvider, app.Configuration);
+    if (app.Environment.IsDevelopment())
+    {
+        var context = scope.ServiceProvider
+            .GetRequiredService<AppDbContext>();
+
+        await context.Database.MigrateAsync();
+    }
+
+    // gerekli rolleri ve kullanici hesaplarini olusturuyoruz
+    await DbSeeder.SeedAsync(
+        scope.ServiceProvider, app.Configuration);
 }
 
 app.Run();
