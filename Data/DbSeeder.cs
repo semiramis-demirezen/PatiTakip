@@ -405,7 +405,7 @@ public static class DbSeeder
             DateTime.UtcNow,
             TimeZoneInfo.FindSystemTimeZoneById("Europe/Istanbul")).Date;
 
-        DateTime day = today.AddDays(1);
+        DateTime day = today.AddDays(10);
 
         // randevulari hafta icine denk getiriyoruz
         while (day.DayOfWeek == DayOfWeek.Saturday ||
@@ -417,6 +417,15 @@ public static class DbSeeder
                 a.AppointmentDate < day.AddDays(1)))
         {
             day = day.AddDays(1);
+        }
+
+        // gecmis tarihli ornek randevular icin uygun gunu buluyoruz
+        DateTime pastDay = today.AddDays(-1);
+
+        while (pastDay.DayOfWeek == DayOfWeek.Saturday ||
+            pastDay.DayOfWeek == DayOfWeek.Sunday)
+        {
+            pastDay = pastDay.AddDays(-1);
         }
 
         // randevulari olusturuyoruz
@@ -445,7 +454,7 @@ public static class DbSeeder
                 VeterinarianId = semiramis.Id,
                 ServiceId = dental.Id,
                 AppointmentDate = day.AddHours(11),
-                Status = "Bekliyor",
+                Status = "Onaylandı",
                 CreatedByName = nurullah.FullName
             },
             new Appointment
@@ -453,8 +462,8 @@ public static class DbSeeder
                 PetId = kopuk.Id,
                 VeterinarianId = vahide.Id,
                 ServiceId = grooming.Id,
-                AppointmentDate = day.AddHours(13),
-                Status = "Bekliyor",
+                AppointmentDate = pastDay.AddHours(13),
+                Status = "Onaylandı",
                 CreatedByName = nurullah.FullName
             },
             new Appointment
@@ -462,7 +471,7 @@ public static class DbSeeder
                 PetId = minnos.Id,
                 VeterinarianId = semiramis.Id,
                 ServiceId = examination.Id,
-                AppointmentDate = day.AddHours(15),
+                AppointmentDate = pastDay.AddHours(15),
                 Status = "Bekliyor",
                 CreatedByName = nurullah.FullName
             }

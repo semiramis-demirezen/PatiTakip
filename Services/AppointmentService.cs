@@ -384,6 +384,12 @@ public class AppointmentService : IAppointmentService
                 return BookingResult.Fail("Status", "Bu randevu onaylanamaz. Mevcut durum: " + appointment.Status);
             }
 
+            // gecmis tarihli randevularin onaylanmasini engelliyoruz
+            if (appointment.AppointmentDate <= GetTurkeyNow())
+            {
+                return BookingResult.Fail("Status", "Geçmiş tarihli randevular onaylanamaz.");
+            }
+
             // onaylama sirasinda mesai ve cakisma kontrollerini tekrar yapiyoruz
             BookingResult slotResult = await CheckSlotAsync(
                 appointment.PetId,

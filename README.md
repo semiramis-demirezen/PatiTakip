@@ -59,11 +59,15 @@ Randevu kuralları servis katmanında uygulanır. MVC sayfaları, REST API ve MC
 
 ![PatiTakip ER Diyagramı](docs/diagrams/patitakip-er.png)
 
-- Randevu durumları: `Bekliyor` → `Onaylandı` / `Reddedildi` → `Tamamlandı`
-- Randevu detayları (hizmet, süre, ücret, hekim, hayvan, tarih/saat) `Appointment` ilişkileri üzerinden saklanır.
+- Yeni randevular `Bekliyor` durumunda oluşturulur.
+- Bekleyen veya reddedilen randevular, tarih, mesai ve çakışma kontrollerinden geçtikten sonra onaylanabilir.
+- Geçmiş tarihli randevular onaylanamaz.
+- Yalnızca onaylanmış ve bitiş saati geçmiş randevular tamamlanabilir.
+- Tamamlanan randevular reddedilemez.
+- Randevu kayıtlarında hayvan, veteriner, hizmet, tarih/saat ve durum bilgileri tutulur. Hizmet süresi ve ücret bilgileri ilişkili Service kaydından alınır.
 - Kimlik tabloları (`AspNetUsers`, `AspNetRoles`, ...) ASP.NET Core Identity tarafından oluşturulur.
 - `PetOwner.UserId` ve `Veterinarian.UserId` alanları Identity kullanıcılarıyla uygulama düzeyinde eşleştirilir. Bu alanlarda açık foreign key tanımı bulunmaz.
-- `Clinic` bağımsız bir tanımlama tablosudur. Bu sürümde klinik mesai kontrolü tek klinik senaryosuna göre uygulanmıştır.
+- `Clinic` bağımsız bir tanımlama tablosudur. Klinik bilgileri ayrı olarak yönetilir. Randevu uygunluğu veteriner hekimin tanımlı çalışma saatlerine göre hesaplanır.
 
 ---
 
@@ -121,7 +125,7 @@ Cevapta `accessToken` döner. Sonraki isteklerde `Authorization: Bearer <access_
 ### Örnek istek / cevap
 
 ```http
-GET /api/veterinarians/available?serviceId=1&date=2026-12-07
+GET /api/veterinarians/available?serviceId=1&date=2026-12-31
 Authorization: Bearer <access_token>
 ```
 
@@ -131,14 +135,14 @@ Authorization: Bearer <access_token>
     "veterinarianId": 1,
     "veterinarianName": "Dr. Semiramis Demirezen",
     "specialty": "Küçük Hayvan",
-    "date": "2026-12-07",
+    "date": "2026-12-31",
     "times": ["09:00", "09:15", "09:30", "09:45", "10:00"]
   },
   {
     "veterinarianId": 2,
     "veterinarianName": "Dr. Vahide Erdoğan",
     "specialty": "Cerrahi",
-    "date": "2026-12-07",
+    "date": "2026-12-31",
     "times": ["09:00", "09:15", "09:30"]
   }
 ]
@@ -175,7 +179,7 @@ Asistan aynı bağlantı üzerinden hizmetleri, uygun saatleri ve randevuları s
 Uygulama, `ModelContextProtocol.AspNetCore` paketiyle bir MCP sunucusu içerir. Adres: **`/mcp`** (Streamable HTTP).
 
 - Uç **yetkilendirme ile korunur**: geçerli bir Bearer token gerekir.
-- Araçlar token'daki kullanıcıya göre çalışır. **yalnızca ilgili kullanıcının verisini** döndürür (üye yalnızca kendi hayvanlarını ve randevularını görür).
+- Araçlar token'daki kullanıcıya göre çalışır. **Yalnızca ilgili kullanıcının verisini** döndürür (üye yalnızca kendi hayvanlarını ve randevularını görür).
 - Araçlar MVC sayfaları ve REST API ile **aynı servis katmanını** kullanır.
 
 ### Araçlar
@@ -227,12 +231,11 @@ Aşağıdaki ekran görüntülerinde MCP sunucusunun sunduğu beş araç göster
 
 ### MCP istemcisinden yaptığım çağrılar
 
-MCP Inspector üzerinden üye hesabıyla iki aracı çağırdım. `asi_takvimi` Pamuk’un bir sonraki karma aşı tarihini 07.06.2027 olarak döndürdü. `randevularim` çıktısında Pamuk’un muayenesi onaylanmış, Karabaş’ın aşı randevusu ise beklemedeydi.
+MCP Inspector üzerinden üye hesabıyla asi_takvimi aracını çağırdım. Pamuk'un geçmiş karma aşı tarihi 14.06.2026, sonraki doz tarihi ise 14.06.2027 olarak döndü.
 
-![MCP Inspector ile Pamuk’un aşı takvimi ve üyenin randevuları](docs/screenshots/mcp-cagrilari.png)
+![MCP Inspector ile Pamuk'un aşı takvimi](docs/screenshots/mcp-cagrilari.png)
 
 Bu testte MCP araçlarını doğrudan çağırdım. Uygulamanın içinde çalışan bir dil modeli bulunmuyor.
-
 ## 6. Kurulum ve Demo Hesapları
 
 Projeyi çalıştırmak için .NET 10 SDK gereklidir. GitHub üzerinden proje indirildikten sonra terminalde proje dizini açılmalıdır.
